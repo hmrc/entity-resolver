@@ -55,6 +55,8 @@ class ManualOptOutController @Inject() (
 
   }
 
+  def fraudEmailManualOptOut(): Action[AnyContent] = ???
+
   private def processTaxId(
     taxId: TaxIdWithName
   )(implicit hc: HeaderCarrier, request: Request[AnyContent]) = {
