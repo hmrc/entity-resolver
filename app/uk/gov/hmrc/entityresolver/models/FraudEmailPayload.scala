@@ -18,7 +18,9 @@ package uk.gov.hmrc.entityresolver.models
 
 import play.api.libs.json.{ Json, OFormat }
 
-case class FraudEmailPayload(nino: String, sautr: String, email: String)
+case class FraudEmailPayload(nino: String, sautr: String, email: String) {
+  val isPayloadValid: Boolean = nino.nonEmpty && sautr.nonEmpty && email.nonEmpty
+}
 
 object FraudEmailPayload {
   implicit val fraudEmailFormats: OFormat[FraudEmailPayload] = Json.format[FraudEmailPayload]

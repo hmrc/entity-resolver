@@ -16,6 +16,7 @@
 
 package uk.gov.hmrc.entityresolver.services
 
+import play.api.libs.json.JsValue
 import play.api.mvc.{ AnyContent, Request, Result, Results }
 import play.api.{ Logger, mvc }
 import uk.gov.hmrc.domain.TaxIds.TaxIdWithName
@@ -39,6 +40,27 @@ class ManualOptOutService @Inject() (
   private val logger = Logger(getClass.getName)
 
   def optOut(entity: Entity)(implicit hc: HeaderCarrier, request: Request[AnyContent]): Future[Result] = {
+
+    val eventualMaybePreferenceStatus: Future[Option[PreferenceStatus]] =
+      preferencesConnector.getPreferencesForOptOut(entity.id)
+
+    eventualMaybePreferenceStatus
+      .flatMap {
+        case Some(preferenceStatus) =>
+          for {
+            maybeGenericResult    <- optOutTerms("generic", preferenceStatus.maybeGeneric, entity)
+            maybeTaxCreditsResult <- optOutTerms("taxCredits", preferenceStatus.maybeTaxCredits, entity)
+          } yield calculateOptOutResult(maybeGenericResult, maybeTaxCreditsResult)
+        case _ => Future.successful(Results.NotFound)
+      }
+      .recover { case error =>
+        logger.error(s"failed getting preference status for ${entity.id}", error)
+        Results.InternalServerError
+      }
+
+  }
+
+  def fraudEmailOptOut(entity: Entity)(implicit hc: HeaderCarrier, request: Request[JsValue]): Future[Result] = {
 
     val eventualMaybePreferenceStatus: Future[Option[PreferenceStatus]] =
       preferencesConnector.getPreferencesForOptOut(entity.id)
