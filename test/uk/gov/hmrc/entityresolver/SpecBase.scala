@@ -19,6 +19,7 @@ package uk.gov.hmrc.entityresolver
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatestplus.play.guice.GuiceOneAppPerSuite
+import play.api.Application
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.mvc.AnyContentAsEmpty
 import play.api.test.FakeRequest
@@ -30,8 +31,9 @@ trait SpecBase extends AnyWordSpec with GuiceOneAppPerSuite with Matchers {
     .asInstanceOf[FakeRequest[AnyContentAsEmpty.type]]
     .withHeaders(newHeaders = "X-Session-Id" -> "someSessionId")
 
-  lazy val applicationBuilder: GuiceApplicationBuilder = new GuiceApplicationBuilder()
+  lazy val application: Application = new GuiceApplicationBuilder()
     .configure("metrics.enabled" -> false)
     .configure("auditing.enabled" -> false)
     .configure("metrics.graphite.enabled" -> false)
+    .build()
 }

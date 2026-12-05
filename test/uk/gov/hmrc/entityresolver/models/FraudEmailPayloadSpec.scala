@@ -16,27 +16,32 @@
 
 package uk.gov.hmrc.entityresolver.models
 
+import org.scalatest.matchers.must.Matchers.mustBe
 import uk.gov.hmrc.entityresolver.SpecBase
 import play.api.libs.json.*
 
 class FraudEmailPayloadSpec extends SpecBase {
 
   "fraudEmailFormats" should {
-    "read the json correctly" in new TeatCase {
+    "read the json correctly" in new TestCase {
       Json.parse(jsonString).as[FraudEmailPayload] mustBe fraudEmailPayload
     }
 
-    "write the object correctly" in new TeatCase {
-      //Json.write()
+    "write the object correctly" in new TestCase {
+      Json.toJson(fraudEmailPayload) mustBe Json.parse(jsonString)
     }
 
-    "throw exception for invalid json" in new TeatCase {
-
+    "throw exception for invalid json" in new TestCase {
+      intercept[JsResultException] {
+        Json.parse(invalidJsonString).as[FraudEmailPayload]
+      }
     }
   }
 
-  trait TeatCase {
+  trait TestCase {
     val jsonString: String = """{"nino":"AB112233A","sautr":"1234567890","email":"test@test.com"}"""
+    val invalidJsonString = """{"nino":"AB112233A","saUtr":"1234567890","email":"test@test.com"}"""
+
     val fraudEmailPayload = FraudEmailPayload("AB112233A", "1234567890", "test@test.com")
   }
 }
