@@ -60,10 +60,7 @@ class ManualOptOutService @Inject() (
 
   }
 
-  def fraudEmailOptOut(entity: Entity, email: String)(implicit
-    hc: HeaderCarrier,
-    request: Request[JsValue]
-  ): Future[Result] = {
+  def fraudEmailOptOut(entity: Entity, email: String)(implicit hc: HeaderCarrier): Future[Result] = {
 
     val eventualMaybePreferenceStatus: Future[Option[PreferenceStatus]] =
       preferencesConnector.getPreferencesForOptOut(entity.id)
@@ -81,7 +78,6 @@ class ManualOptOutService @Inject() (
         logger.error(s"failed getting preference status for ${entity.id}", error)
         Results.InternalServerError
       }
-
   }
 
   private def optOutTerms(

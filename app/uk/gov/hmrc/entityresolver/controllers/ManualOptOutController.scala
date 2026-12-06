@@ -94,7 +94,7 @@ class ManualOptOutController @Inject() (
   private def processTaxIdsForFraudEmail(
     taxIds: Set[TaxIdWithName],
     email: String
-  )(implicit hc: HeaderCarrier, request: Request[JsValue]) = {
+  )(implicit hc: HeaderCarrier) = {
     val result: Future[Future[Result]] = for {
       entities: Seq[Entity] <- entityRepository.findByAny(taxIds)
     } yield entities match {

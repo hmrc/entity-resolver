@@ -141,7 +141,7 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
     "successfully process the valid json" in new TestCase {
       when(mockEntityRepo.findByAny(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Seq(entityWithNino)))
       when(
-        mockService.fraudEmailOptOut(argEq(entityWithNino), argEq(testEmail))(any[HeaderCarrier], any[Request[JsValue]])
+        mockService.fraudEmailOptOut(argEq(entityWithNino), argEq(testEmail))(any[HeaderCarrier])
       )
         .thenReturn(Future.successful(Results.Ok))
 
@@ -170,7 +170,7 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
         when(mockEntityRepo.findByAny(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Seq(entityWithNino)))
         when(
           mockService
-            .fraudEmailOptOut(argEq(entityWithNino), argEq(testEmail))(any[HeaderCarrier], any[Request[JsValue]])
+            .fraudEmailOptOut(argEq(entityWithNino), argEq(testEmail))(any[HeaderCarrier])
         )
           .thenReturn(Future.successful(Results.Ok))
 
@@ -203,7 +203,7 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
         when(mockEntityRepo.findByAny(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Seq(entityWithNino)))
         when(
           mockService
-            .fraudEmailOptOut(argEq(entityWithNino), argEq(testEmail))(any[HeaderCarrier], any[Request[JsValue]])
+            .fraudEmailOptOut(argEq(entityWithNino), argEq(testEmail))(any[HeaderCarrier])
         )
           .thenReturn(Future.successful(Results.Conflict))
 
@@ -221,7 +221,7 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
         when(mockEntityRepo.findByAny(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Seq(entityWithNino)))
         when(
           mockService
-            .fraudEmailOptOut(argEq(entityWithNino), argEq(testEmail))(any[HeaderCarrier], any[Request[JsValue]])
+            .fraudEmailOptOut(argEq(entityWithNino), argEq(testEmail))(any[HeaderCarrier])
         )
           .thenReturn(Future.successful(Results.NotFound))
 
@@ -237,7 +237,7 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
     "return INTERNAL_SERVER_ERROR if entityId is present and call to connector fails" in new TestCase {
       when(mockEntityRepo.findByAny(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Seq(entityWithNino)))
       when(
-        mockService.fraudEmailOptOut(argEq(entityWithNino), argEq(testEmail))(any[HeaderCarrier], any[Request[JsValue]])
+        mockService.fraudEmailOptOut(argEq(entityWithNino), argEq(testEmail))(any[HeaderCarrier])
       )
         .thenReturn(Future.successful(Results.InternalServerError))
 
