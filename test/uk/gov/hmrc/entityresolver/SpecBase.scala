@@ -25,11 +25,16 @@ import play.api.mvc.AnyContentAsEmpty
 import play.api.test.FakeRequest
 
 trait SpecBase extends AnyWordSpec with GuiceOneAppPerSuite with Matchers {
-  val empty_string = ""
+  val emptyString = ""
 
-  implicit val request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(empty_string, empty_string)
+  implicit val request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(emptyString, emptyString)
     .asInstanceOf[FakeRequest[AnyContentAsEmpty.type]]
     .withHeaders(newHeaders = "X-Session-Id" -> "someSessionId")
+
+  def fakeRequest(method: String = emptyString, path: String = emptyString): FakeRequest[AnyContentAsEmpty.type] =
+    FakeRequest(method, path)
+      .asInstanceOf[FakeRequest[AnyContentAsEmpty.type]]
+      .withHeaders(newHeaders = "X-Session-Id" -> "someSessionId")
 
   lazy val application: Application = new GuiceApplicationBuilder()
     .configure("metrics.enabled" -> false)

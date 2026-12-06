@@ -28,12 +28,12 @@ import play.api.Application
 import play.api.http.Status
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.inject.bind
-import play.api.libs.json.{ JsObject, JsString, Json }
+import play.api.libs.json.{ JsObject, JsString, JsValue, Json }
 import play.api.mvc.{ AnyContent, AnyContentAsEmpty, AnyContentAsFormUrlEncoded, AnyContentAsJson, Request, Result, Results }
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import uk.gov.hmrc.domain.TaxIds.TaxIdWithName
-import uk.gov.hmrc.domain.{ HmrcMtdItsa, Nino, SaUtr }
+import uk.gov.hmrc.domain.{ HmrcMtdItsa, Nino, SaUtr, SimpleName, TaxIdentifier }
 import uk.gov.hmrc.entityresolver.models.{ Entity, EntityId, FraudEmailPayload }
 import uk.gov.hmrc.entityresolver.repository.EntityRepository
 import uk.gov.hmrc.entityresolver.services.ManualOptOutService
@@ -41,7 +41,7 @@ import uk.gov.hmrc.http.HeaderCarrier
 
 import scala.concurrent.{ ExecutionContext, Future }
 
-class ManualOptOutControllerSpec extends PlaySpec with GuiceOneAppPerTest with MockitoSugar with ScalaFutures {
+class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFutures {
 
   "manualOptOut" should {
 
@@ -51,7 +51,7 @@ class ManualOptOutControllerSpec extends PlaySpec with GuiceOneAppPerTest with M
     }
 
     "return OK and audit as succeeded with manual opt out for a saUtr if entityId is present, opted in and call to opt out successful" in new TestCase {
-      when(mockRepo.findBy(argEq(utr))(any[ExecutionContext])).thenReturn(Future.successful(Some(entityWithUtr)))
+      when(mockEntityRepo.findBy(argEq(utr))(any[ExecutionContext])).thenReturn(Future.successful(Some(entityWithUtr)))
       when(mockService.optOut(argEq(entityWithUtr))(any[HeaderCarrier], any[Request[AnyContent]]))
         .thenReturn(Future.successful(Results.Ok))
 
@@ -62,7 +62,8 @@ class ManualOptOutControllerSpec extends PlaySpec with GuiceOneAppPerTest with M
     }
 
     "return OK and audit as succeeded with manual opt out for a nino if entityId is present, opted in and call to opt out successful" in new TestCase {
-      when(mockRepo.findBy(argEq(nino))(any[ExecutionContext])).thenReturn(Future.successful(Some(entityWithNino)))
+      when(mockEntityRepo.findBy(argEq(nino))(any[ExecutionContext]))
+        .thenReturn(Future.successful(Some(entityWithNino)))
       when(mockService.optOut(argEq(entityWithNino))(any[HeaderCarrier], any[Request[AnyContent]]))
         .thenReturn(Future.successful(Results.Ok))
 
@@ -73,7 +74,8 @@ class ManualOptOutControllerSpec extends PlaySpec with GuiceOneAppPerTest with M
     }
 
     "return OK and audit as succeeded with manual opt out for a itsa if entityId is present, opted in and call to opt out successful" in new TestCase {
-      when(mockRepo.findBy(argEq(itsa))(any[ExecutionContext])).thenReturn(Future.successful(Some(entityWithItsa)))
+      when(mockEntityRepo.findBy(argEq(itsa))(any[ExecutionContext]))
+        .thenReturn(Future.successful(Some(entityWithItsa)))
       when(mockService.optOut(argEq(entityWithItsa))(any[HeaderCarrier], any[Request[AnyContent]]))
         .thenReturn(Future.successful(Results.Ok))
 
@@ -84,7 +86,7 @@ class ManualOptOutControllerSpec extends PlaySpec with GuiceOneAppPerTest with M
     }
 
     "return CONFLICT and audit as succeeded with already opted out if entityId is present but preference already opted out" in new TestCase {
-      when(mockRepo.findBy(argEq(utr))(any[ExecutionContext])).thenReturn(Future.successful(Some(entityWithUtr)))
+      when(mockEntityRepo.findBy(argEq(utr))(any[ExecutionContext])).thenReturn(Future.successful(Some(entityWithUtr)))
       when(mockService.optOut(argEq(entityWithUtr))(any[HeaderCarrier], any[Request[AnyContent]]))
         .thenReturn(Future.successful(Results.Conflict))
 
@@ -96,7 +98,7 @@ class ManualOptOutControllerSpec extends PlaySpec with GuiceOneAppPerTest with M
     }
 
     "return NOT_FOUND and audit as failed with No Preference if entityId is present but no matching preference" in new TestCase {
-      when(mockRepo.findBy(argEq(utr))(any[ExecutionContext])).thenReturn(Future.successful(Some(entityWithUtr)))
+      when(mockEntityRepo.findBy(argEq(utr))(any[ExecutionContext])).thenReturn(Future.successful(Some(entityWithUtr)))
       when(mockService.optOut(argEq(entityWithUtr))(any[HeaderCarrier], any[Request[AnyContent]]))
         .thenReturn(Future.successful(Results.NotFound))
 
@@ -108,7 +110,7 @@ class ManualOptOutControllerSpec extends PlaySpec with GuiceOneAppPerTest with M
     }
 
     "return INTERNAL_SERVER_ERROR if entityId is present and call to connector fails" in new TestCase {
-      when(mockRepo.findBy(argEq(utr))(any[ExecutionContext])).thenReturn(Future.successful(Some(entityWithUtr)))
+      when(mockEntityRepo.findBy(argEq(utr))(any[ExecutionContext])).thenReturn(Future.successful(Some(entityWithUtr)))
       when(mockService.optOut(argEq(entityWithUtr))(any[HeaderCarrier], any[Request[AnyContent]]))
         .thenReturn(Future.successful(Results.InternalServerError))
 
@@ -119,7 +121,7 @@ class ManualOptOutControllerSpec extends PlaySpec with GuiceOneAppPerTest with M
     }
 
     "return PRECONDITION_FAILED and audit as failed with No EntityId if entityId is not found" in new TestCase {
-      when(mockRepo.findBy(argEq(utr))(any[ExecutionContext])).thenReturn(Future.successful(None))
+      when(mockEntityRepo.findBy(argEq(utr))(any[ExecutionContext])).thenReturn(Future.successful(None))
 
       private val result = call(controller.manualOptOut(saUtrRegime, utrId), FakeRequest())
       status(result) mustBe Status.PRECONDITION_FAILED
@@ -137,11 +139,15 @@ class ManualOptOutControllerSpec extends PlaySpec with GuiceOneAppPerTest with M
 
   "fraudEmailManualOptOut" should {
     "successfully process the valid json" in new TestCase {
+      when(mockEntityRepo.findByAny(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Seq(entityWithNino)))
+      when(mockService.fraudEmailOptOut(argEq(entityWithNino))(any[HeaderCarrier], any[Request[JsValue]]))
+        .thenReturn(Future.successful(Results.Ok))
+
       implicit val request: FakeRequest[AnyContentAsJson] =
         fakeRequest(POST, routes.ManualOptOutController.fraudEmailManualOptOut().url)
           .withJsonBody(fraudEmailPayloadJson)
 
-      val result: Future[Result] = route(fakeApplication(), request).value
+      val result: Future[Result] = route(application, request).value
 
       status(result) mustBe OK
     }
@@ -151,84 +157,102 @@ class ManualOptOutControllerSpec extends PlaySpec with GuiceOneAppPerTest with M
         fakeRequest(POST, routes.ManualOptOutController.fraudEmailManualOptOut().url)
           .withJsonBody(fraudEmailInvalidPayloadJson)
 
-      val result: Future[Result] = route(fakeApplication(), request).value
+      val result: Future[Result] = route(application, request).value
 
       status(result) mustBe INTERNAL_SERVER_ERROR
     }
 
     "return OK and audit as succeeded with fraud email manual opt out for fraud email payload," +
       " if only one entityId (for the fraud payload) is present, opted in and call to opt out successful" in new TestCase {
+
+        when(mockEntityRepo.findByAny(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Seq(entityWithNino)))
+        when(mockService.fraudEmailOptOut(argEq(entityWithNino))(any[HeaderCarrier], any[Request[JsValue]]))
+          .thenReturn(Future.successful(Results.Ok))
+
         implicit val request: FakeRequest[AnyContentAsJson] =
           fakeRequest(POST, routes.ManualOptOutController.fraudEmailManualOptOut().url)
             .withJsonBody(fraudEmailPayloadJson)
 
-        val result: Future[Result] = route(fakeApplication(), request).value
+        val result: Future[Result] = route(application, request).value
 
         status(result) mustBe OK
       }
 
     "return NOT_IMPLEMENTED and audit as succeeded with fraud email manual opt out for fraud email payload," +
-      " if multiple entityId are present, opted in and call to opt out successful" in new TestCase {
+      " if multiple entityIds are present, opted in and call to opt out successful" in new TestCase {
+        when(mockEntityRepo.findByAny(any[Set[TaxIdWithName]]()))
+          .thenReturn(Future.successful(Seq(entityWithNino, entityWithUtr)))
+
         implicit val request: FakeRequest[AnyContentAsJson] =
           fakeRequest(POST, routes.ManualOptOutController.fraudEmailManualOptOut().url)
             .withJsonBody(fraudEmailPayloadJson)
 
-        val result: Future[Result] = route(fakeApplication(), request).value
+        val result: Future[Result] = route(application, request).value
 
         status(result) mustBe NOT_IMPLEMENTED
       }
 
     "return CONFLICT and audit as succeeded with fraud email manual opt out for fraud email payload," +
       " if entityId is present but preference already opted out" in new TestCase {
+
+        when(mockEntityRepo.findByAny(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Seq(entityWithNino)))
+        when(mockService.fraudEmailOptOut(argEq(entityWithNino))(any[HeaderCarrier], any[Request[JsValue]]))
+          .thenReturn(Future.successful(Results.Conflict))
+
         implicit val request: FakeRequest[AnyContentAsJson] =
           fakeRequest(POST, routes.ManualOptOutController.fraudEmailManualOptOut().url)
             .withJsonBody(fraudEmailPayloadJson)
 
-        val result: Future[Result] = route(fakeApplication(), request).value
+        val result: Future[Result] = route(application, request).value
 
         status(result) mustBe CONFLICT
       }
 
     "return NOT_FOUND and audit as failed with No Preference for fraud email payload," +
       " if entityId is present but no matching preference" in new TestCase {
+        when(mockEntityRepo.findByAny(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Seq(entityWithNino)))
+        when(mockService.fraudEmailOptOut(argEq(entityWithNino))(any[HeaderCarrier], any[Request[JsValue]]))
+          .thenReturn(Future.successful(Results.NotFound))
+
         implicit val request: FakeRequest[AnyContentAsJson] =
           fakeRequest(POST, routes.ManualOptOutController.fraudEmailManualOptOut().url)
             .withJsonBody(fraudEmailPayloadJson)
 
-        val result: Future[Result] = route(fakeApplication(), request).value
+        val result: Future[Result] = route(application, request).value
 
         status(result) mustBe NOT_FOUND
       }
 
     "return INTERNAL_SERVER_ERROR if entityId is present and call to connector fails" in new TestCase {
+      when(mockEntityRepo.findByAny(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Seq(entityWithNino)))
+      when(mockService.fraudEmailOptOut(argEq(entityWithNino))(any[HeaderCarrier], any[Request[JsValue]]))
+        .thenReturn(Future.successful(Results.InternalServerError))
+
       implicit val request: FakeRequest[AnyContentAsJson] =
         fakeRequest(POST, routes.ManualOptOutController.fraudEmailManualOptOut().url)
           .withJsonBody(fraudEmailPayloadJson)
 
-      val result: Future[Result] = route(fakeApplication(), request).value
+      val result: Future[Result] = route(application, request).value
 
       status(result) mustBe INTERNAL_SERVER_ERROR
     }
 
     "return PRECONDITION_FAILED and audit as failed with No EntityId if entityId is not found" in new TestCase {
+      when(mockEntityRepo.findByAny(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Seq()))
+
       implicit val request: FakeRequest[AnyContentAsJson] =
         fakeRequest(POST, routes.ManualOptOutController.fraudEmailManualOptOut().url)
           .withJsonBody(fraudEmailPayloadJson)
 
-      val result: Future[Result] = route(fakeApplication(), request).value
+      val result: Future[Result] = route(application, request).value
 
       status(result) mustBe PRECONDITION_FAILED
     }
   }
 
-  override def fakeApplication(): Application =
-    new GuiceApplicationBuilder()
-      .overrides(bind[EntityRepository].toInstance(mock[EntityRepository]))
-      .overrides(bind[ManualOptOutService].toInstance(mock[ManualOptOutService]))
-      .configure("metrics.enabled" -> "false")
-      .build()
-
   trait TestCase {
+    val emptyString = ""
+
     val saUtrRegime = "sa"
     val ninoRegime = "paye"
     val itsaRegime = "itsa"
@@ -254,13 +278,20 @@ class ManualOptOutControllerSpec extends PlaySpec with GuiceOneAppPerTest with M
 
     val fraudEmailInvalidPayloadJson: JsObject = Json.obj("nino" -> "", "sautr" -> "", "email" -> JsString(testEmail))
 
-    val mockRepo: EntityRepository = app.injector.instanceOf[EntityRepository]
-    val mockService: ManualOptOutService = app.injector.instanceOf[ManualOptOutService]
-    val controller: ManualOptOutController = app.injector.instanceOf[ManualOptOutController]
+    val mockEntityRepo: EntityRepository = mock[EntityRepository]
+    val mockService: ManualOptOutService = mock[ManualOptOutService]
 
-    implicit val mat: Materializer = app.injector.instanceOf[Materializer]
+    val application: Application = new GuiceApplicationBuilder()
+      .overrides(bind[EntityRepository].toInstance(mockEntityRepo))
+      .overrides(bind[ManualOptOutService].toInstance(mockService))
+      .configure("metrics.enabled" -> "false")
+      .build()
 
-    def fakeRequest(method: String = "", path: String = ""): FakeRequest[AnyContentAsEmpty.type] =
+    val controller: ManualOptOutController = application.injector.instanceOf[ManualOptOutController]
+
+    implicit val mat: Materializer = application.injector.instanceOf[Materializer]
+
+    def fakeRequest(method: String = emptyString, path: String = emptyString): FakeRequest[AnyContentAsEmpty.type] =
       FakeRequest(method, path)
         .asInstanceOf[FakeRequest[AnyContentAsEmpty.type]]
         .withHeaders(newHeaders = "X-Session-Id" -> "someSessionId")

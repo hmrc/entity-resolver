@@ -66,8 +66,6 @@ class ManualOptOutController @Inject() (
           }
           .getOrElse(Future.successful(InternalServerError("Invalid Nino")))
 
-        Future.successful(Ok("Request is validated"))
-
       case _ => Future.successful(InternalServerError("Invalid Request"))
     }
 
@@ -100,8 +98,8 @@ class ManualOptOutController @Inject() (
       entities: Seq[Entity] <- entityRepository.findByAny(taxIds)
     } yield entities match {
       case entities if entities.size == 1 => optOutService.fraudEmailOptOut(entities.head)
-      case entities if entities.size > 1  => Future.successful(NotImplemented)
-      case _                              => Future.successful(PreconditionFailed)
+      case entities if entities.size > 1 => Future.successful(NotImplemented) // To be implemented in upcoming scenarios
+      case _                             => Future.successful(PreconditionFailed)
     }
 
     result.flatten.map { response =>

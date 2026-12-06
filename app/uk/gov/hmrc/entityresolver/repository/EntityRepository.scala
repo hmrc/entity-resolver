@@ -176,6 +176,7 @@ class EntityRepository @Inject() (
     }
 
   def findByAny(taxIds: Set[TaxIdWithName]): Future[Seq[Entity]] = {
+    println("======= inside findByAny ============")
     val query = taxIds.map(taxId => Filters.eq(taxId.name, taxId.value)).toSeq
     collection.find(Filters.or(query: _*)).toFuture()
   }
