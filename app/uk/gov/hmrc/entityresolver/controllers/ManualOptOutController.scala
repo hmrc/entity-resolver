@@ -62,7 +62,7 @@ class ManualOptOutController @Inject() (
       case fraudEmailPayload if fraudEmailPayload.isPayloadValid =>
         createTaxIds(fraudEmailPayload.nino, fraudEmailPayload.sautr)
           .map { taxIds =>
-            processTaxIdsForFraudEmail(taxIds)
+            processTaxIdsForFraudEmail(taxIds, fraudEmailPayload.email)
           }
           .getOrElse(Future.successful(InternalServerError("Invalid Nino")))
 
@@ -92,7 +92,8 @@ class ManualOptOutController @Inject() (
       }
 
   private def processTaxIdsForFraudEmail(
-    taxIds: Set[TaxIdWithName]
+    taxIds: Set[TaxIdWithName],
+    email: String
   )(implicit hc: HeaderCarrier, request: Request[JsValue]) = {
     val result: Future[Future[Result]] = for {
       entities: Seq[Entity] <- entityRepository.findByAny(taxIds)
