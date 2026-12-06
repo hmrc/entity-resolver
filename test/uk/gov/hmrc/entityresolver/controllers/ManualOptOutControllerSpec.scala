@@ -140,7 +140,9 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
   "fraudEmailManualOptOut" should {
     "successfully process the valid json" in new TestCase {
       when(mockEntityRepo.findByAny(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Seq(entityWithNino)))
-      when(mockService.fraudEmailOptOut(argEq(entityWithNino))(any[HeaderCarrier], any[Request[JsValue]]))
+      when(
+        mockService.fraudEmailOptOut(argEq(entityWithNino), argEq(testEmail))(any[HeaderCarrier], any[Request[JsValue]])
+      )
         .thenReturn(Future.successful(Results.Ok))
 
       implicit val request: FakeRequest[AnyContentAsJson] =
@@ -166,7 +168,10 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
       " if only one entityId (for the fraud payload) is present, opted in and call to opt out successful" in new TestCase {
 
         when(mockEntityRepo.findByAny(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Seq(entityWithNino)))
-        when(mockService.fraudEmailOptOut(argEq(entityWithNino))(any[HeaderCarrier], any[Request[JsValue]]))
+        when(
+          mockService
+            .fraudEmailOptOut(argEq(entityWithNino), argEq(testEmail))(any[HeaderCarrier], any[Request[JsValue]])
+        )
           .thenReturn(Future.successful(Results.Ok))
 
         implicit val request: FakeRequest[AnyContentAsJson] =
@@ -196,7 +201,10 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
       " if entityId is present but preference already opted out" in new TestCase {
 
         when(mockEntityRepo.findByAny(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Seq(entityWithNino)))
-        when(mockService.fraudEmailOptOut(argEq(entityWithNino))(any[HeaderCarrier], any[Request[JsValue]]))
+        when(
+          mockService
+            .fraudEmailOptOut(argEq(entityWithNino), argEq(testEmail))(any[HeaderCarrier], any[Request[JsValue]])
+        )
           .thenReturn(Future.successful(Results.Conflict))
 
         implicit val request: FakeRequest[AnyContentAsJson] =
@@ -211,7 +219,10 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
     "return NOT_FOUND and audit as failed with No Preference for fraud email payload," +
       " if entityId is present but no matching preference" in new TestCase {
         when(mockEntityRepo.findByAny(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Seq(entityWithNino)))
-        when(mockService.fraudEmailOptOut(argEq(entityWithNino))(any[HeaderCarrier], any[Request[JsValue]]))
+        when(
+          mockService
+            .fraudEmailOptOut(argEq(entityWithNino), argEq(testEmail))(any[HeaderCarrier], any[Request[JsValue]])
+        )
           .thenReturn(Future.successful(Results.NotFound))
 
         implicit val request: FakeRequest[AnyContentAsJson] =
@@ -225,7 +236,9 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
 
     "return INTERNAL_SERVER_ERROR if entityId is present and call to connector fails" in new TestCase {
       when(mockEntityRepo.findByAny(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Seq(entityWithNino)))
-      when(mockService.fraudEmailOptOut(argEq(entityWithNino))(any[HeaderCarrier], any[Request[JsValue]]))
+      when(
+        mockService.fraudEmailOptOut(argEq(entityWithNino), argEq(testEmail))(any[HeaderCarrier], any[Request[JsValue]])
+      )
         .thenReturn(Future.successful(Results.InternalServerError))
 
       implicit val request: FakeRequest[AnyContentAsJson] =

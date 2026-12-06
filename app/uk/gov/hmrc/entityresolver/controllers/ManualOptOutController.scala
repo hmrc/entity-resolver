@@ -98,7 +98,7 @@ class ManualOptOutController @Inject() (
     val result: Future[Future[Result]] = for {
       entities: Seq[Entity] <- entityRepository.findByAny(taxIds)
     } yield entities match {
-      case entities if entities.size == 1 => optOutService.fraudEmailOptOut(entities.head)
+      case entities if entities.size == 1 => optOutService.fraudEmailOptOut(entities.head, email)
       case entities if entities.size > 1 => Future.successful(NotImplemented) // To be implemented in upcoming scenarios
       case _                             => Future.successful(PreconditionFailed)
     }

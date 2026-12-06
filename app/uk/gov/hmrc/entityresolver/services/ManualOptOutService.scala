@@ -60,7 +60,10 @@ class ManualOptOutService @Inject() (
 
   }
 
-  def fraudEmailOptOut(entity: Entity)(implicit hc: HeaderCarrier, request: Request[JsValue]): Future[Result] = {
+  def fraudEmailOptOut(entity: Entity, email: String)(implicit
+    hc: HeaderCarrier,
+    request: Request[JsValue]
+  ): Future[Result] = {
 
     val eventualMaybePreferenceStatus: Future[Option[PreferenceStatus]] =
       preferencesConnector.getPreferencesForOptOut(entity.id)
