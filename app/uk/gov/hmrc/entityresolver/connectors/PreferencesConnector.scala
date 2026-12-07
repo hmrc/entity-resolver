@@ -155,14 +155,16 @@ class PreferencesConnector @Inject() (
     }
   }
 
-  def optOutTerms(entityId: EntityId, terms: String)(implicit
+  def optOutTerms(entityId: EntityId, terms: String, fraudEmail: Option[String] = None)(implicit
     headerCarrier: HeaderCarrier
   ): Future[Boolean] = {
     val body = Json.parse(s"""{"$terms":{"accepted":false, "manualOptOut":true}}""")
+    val bodyForFraudEmailOptOut = Json.parse(s"""{"$terms":{"accepted":false, "fraudEmailManualOptOut":true}}""")
+
     val updateUrl = s"/preferences-admin/optout/${entityId.value}"
     http
       .post(url(updateUrl))
-      .withBody(body)
+      .withBody(if (fraudEmail.isDefined) bodyForFraudEmailOptOut else body)
       .execute[Result](httpResultReads, ec)
       .map { result =>
         result.header.status match {

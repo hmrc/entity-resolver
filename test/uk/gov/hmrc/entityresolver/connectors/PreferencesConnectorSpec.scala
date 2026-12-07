@@ -544,13 +544,14 @@ class PreferencesConnectorSpec extends ConnectorBaseSpec(PreferencesConnector.co
   "optOutTerms" should {
     val terms = "termIdentifier"
     val payload = s"""{"$terms":{"accepted":false, "manualOptOut":true}}"""
+    val payloadForFraudEmail = s"""{"$terms":{"accepted":false, "fraudEmailManualOptOut":true}}"""
     val entityId = EntityId("1234453")
 
-    def stubOptOutTerms(statusCode: Int): Unit =
+    def stubOptOutTerms(statusCode: Int, payLoad: String): Unit =
       wireMockServer.stubFor(
         WireMock
           .post(WireMock.urlEqualTo(s"/preferences-admin/optout/${entityId.value}"))
-          .withRequestBody(WireMock.equalToJson(payload))
+          .withRequestBody(WireMock.equalToJson(payLoad))
           .willReturn {
             WireMock
               .aResponse()
@@ -558,34 +559,73 @@ class PreferencesConnectorSpec extends ConnectorBaseSpec(PreferencesConnector.co
           }
       )
 
-    "return true when OK is returned" in new TestCase {
-      stubOptOutTerms(OK)
-      private val updatedOptOutTerms: Boolean = preferencesConnector.optOutTerms(entityId, terms).futureValue
+    "return true" when {
+      "OK is returned and fraudEmail is None" in new TestCase {
+        stubOptOutTerms(OK, payload)
+        private val updatedOptOutTerms: Boolean = preferencesConnector.optOutTerms(entityId, terms).futureValue
 
-      updatedOptOutTerms mustBe true
+        updatedOptOutTerms mustBe true
+      }
 
+      "OK is returned and fraudEmail is present" in new TestCase {
+        stubOptOutTerms(OK, payloadForFraudEmail)
+        private val updatedOptOutTerms: Boolean =
+          preferencesConnector.optOutTerms(entityId, terms, Some(TEST_EMAIL)).futureValue
+
+        updatedOptOutTerms mustBe true
+      }
     }
 
-    "return false when OK is returned" in new TestCase {
-      stubOptOutTerms(CONFLICT)
-      private val updatedOptOutTerms: Boolean = preferencesConnector.optOutTerms(entityId, terms).futureValue
+    "return false" when {
+      "CONFLICT is returned and fraudEmail is None" in new TestCase {
+        stubOptOutTerms(CONFLICT, payload)
+        private val updatedOptOutTerms: Boolean = preferencesConnector.optOutTerms(entityId, terms).futureValue
 
-      updatedOptOutTerms mustBe false
+        updatedOptOutTerms mustBe false
+      }
+
+      "CONFLICT is returned and fraudEmail is present" in new TestCase {
+        stubOptOutTerms(CONFLICT, payloadForFraudEmail)
+        private val updatedOptOutTerms: Boolean =
+          preferencesConnector.optOutTerms(entityId, terms, Some(TEST_EMAIL)).futureValue
+
+        updatedOptOutTerms mustBe false
+      }
     }
 
-    "throw a UnexpectedOptOutResponseException on an unexpected status code" in new TestCase {
-      stubOptOutTerms(NOT_FOUND)
+    "throw a UnexpectedOptOutResponseException on an unexpected status code" when {
+      "NOT_FOUND is returned and fraudEmail is None" in new TestCase {
+        stubOptOutTerms(NOT_FOUND, payload)
 
-      private val errorOnUnexpectedStatusCode = preferencesConnector.optOutTerms(entityId, terms).failed.futureValue
+        private val errorOnUnexpectedStatusCode = preferencesConnector.optOutTerms(entityId, terms).failed.futureValue
 
-      errorOnUnexpectedStatusCode mustBe an[UnexpectedOptOutResponseException]
+        errorOnUnexpectedStatusCode mustBe an[UnexpectedOptOutResponseException]
+      }
+
+      "NOT_FOUND is returned and fraudEmail is present" in new TestCase {
+        stubOptOutTerms(NOT_FOUND, payloadForFraudEmail)
+
+        private val errorOnUnexpectedStatusCode =
+          preferencesConnector.optOutTerms(entityId, terms, Some(TEST_EMAIL)).failed.futureValue
+
+        errorOnUnexpectedStatusCode mustBe an[UnexpectedOptOutResponseException]
+      }
     }
 
-    "return a failed future on connectivity issues" in new TestCase {
-      stubServerFailureCall()
-      preferencesConnector.optOutTerms(TEST_ENTITY_ID, terms).failed.futureValue mustBe a[RemotelyClosedException]
-    }
+    "return a failed future on connectivity issues" when {
+      "RemotelyClosedException occurs and fraudEmail is None" in new TestCase {
+        stubServerFailureCall()
+        preferencesConnector.optOutTerms(TEST_ENTITY_ID, terms).failed.futureValue mustBe a[RemotelyClosedException]
+      }
 
+      "RemotelyClosedException occurs and fraudEmail is present" in new TestCase {
+        stubServerFailureCall()
+        preferencesConnector
+          .optOutTerms(TEST_ENTITY_ID, terms, Some(TEST_EMAIL))
+          .failed
+          .futureValue mustBe a[RemotelyClosedException]
+      }
+    }
   }
 
   "EntityResolverRequest.format" should {
