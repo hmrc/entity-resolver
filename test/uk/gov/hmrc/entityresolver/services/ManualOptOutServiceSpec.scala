@@ -242,7 +242,7 @@ class ManualOptOutServiceSpec extends PlaySpec with ScalaFutures with MockitoSug
     }
 
     "return NOT_FOUND when get preferences found for the entityId but with different email" in new TestCase {
-      when(mockPreferencesConnector.getPreferencesForOptOut(entityId, Some(TEST_EMAIL_OTHER)))
+      when(mockPreferencesConnector.getPreferencesForOptOut(entityId, Some(email)))
         .thenReturn(Future.successful(None))
 
       val result: Future[Result] = manualOptOutService.fraudEmailOptOut(entity, email)
