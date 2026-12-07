@@ -16,7 +16,8 @@
 
 package uk.gov.hmrc.entityresolver.models
 
-import play.api.libs.json.{ Json, Reads }
+import play.api.libs.json.{ Format, JsPath, Json, Reads }
+import play.api.libs.functional.syntax._
 
 case class PreferenceResponse(
   email: Option[EmailPreference],
@@ -35,9 +36,18 @@ object PreferenceResponse {
 
 case class EmailPreference(
   isVerified: Boolean,
-  hasBounces: Boolean
+  hasBounces: Boolean,
+  email: Option[String] = None,
+  pendingEmail: Option[String] = None
 )
 
 object EmailPreference {
-  implicit val reads: Reads[EmailPreference] = Json.reads[EmailPreference]
+  implicit val emailPrefReads: Reads[EmailPreference] = (
+    (JsPath \ "isVerified").readNullable[Boolean] and
+      (JsPath \ "hasBounces").readNullable[Boolean] and
+      (JsPath \ "email").readNullable[String] and
+      (JsPath \ "pendingEmail").readNullable[String]
+  )((isVerified, hasBounces, email, pendingEmail) =>
+    EmailPreference(isVerified.getOrElse(false), hasBounces.getOrElse(false), email, pendingEmail)
+  )
 }

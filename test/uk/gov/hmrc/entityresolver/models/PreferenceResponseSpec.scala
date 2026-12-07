@@ -28,7 +28,8 @@ class PreferenceResponseSpec extends PlaySpec {
                               |{
                               |  "email": {
                               |    "isVerified": true,
-                              |    "hasBounces": false
+                              |    "hasBounces": false,
+                              |    "email":"test@test.com"
                               |  },
                               |  "digital": true
                               |}""".stripMargin)
