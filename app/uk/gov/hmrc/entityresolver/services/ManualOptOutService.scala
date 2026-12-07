@@ -63,7 +63,7 @@ class ManualOptOutService @Inject() (
   def fraudEmailOptOut(entity: Entity, email: String)(implicit hc: HeaderCarrier): Future[Result] = {
 
     val eventualMaybePreferenceStatus: Future[Option[PreferenceStatus]] =
-      preferencesConnector.getPreferencesForOptOut(entity.id)
+      preferencesConnector.getPreferencesForOptOut(entity.id, Some(email))
 
     eventualMaybePreferenceStatus
       .flatMap {
