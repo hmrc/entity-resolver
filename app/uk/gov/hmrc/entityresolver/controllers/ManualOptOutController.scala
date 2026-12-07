@@ -103,12 +103,14 @@ class ManualOptOutController @Inject() (
       case _                             => Future.successful(PreconditionFailed)
     }
 
+    val taxIdForAuditLog = taxIds.find(taxId => taxId.name == "nino").getOrElse(taxIds.head)
+
     result.flatten.map { response =>
       response.header.status match {
-        case OK                  => audit(transactionStatus = true, taxIds.head, "Opted out", Some(email))
-        case CONFLICT            => audit(transactionStatus = true, taxIds.head, "Already opted out", Some(email))
-        case NOT_FOUND           => audit(transactionStatus = true, taxIds.head, "No preference", Some(email))
-        case PRECONDITION_FAILED => audit(transactionStatus = false, taxIds.head, "No EntityId", Some(email))
+        case OK                  => audit(transactionStatus = true, taxIdForAuditLog, "Opted out", Some(email))
+        case CONFLICT            => audit(transactionStatus = true, taxIdForAuditLog, "Already opted out", Some(email))
+        case NOT_FOUND           => audit(transactionStatus = true, taxIdForAuditLog, "No preference", Some(email))
+        case PRECONDITION_FAILED => audit(transactionStatus = false, taxIdForAuditLog, "No EntityId", Some(email))
         case _                   =>
       }
 
