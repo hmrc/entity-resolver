@@ -106,13 +106,28 @@ class ManualOptOutService @Inject() (
       Results.Conflict
     }
 
-  def audit(wasSuccessful: Boolean, taxId: TaxIdWithName, reason: String)(implicit hc: HeaderCarrier): Future[Any] =
+  def audit(wasSuccessful: Boolean, taxId: TaxIdWithName, reason: String, email: Option[String] = None)(implicit
+    hc: HeaderCarrier
+  ): Future[Any] = {
+    val transactionNameValue: String = if (email.isDefined) {
+      s"Fraud Email Manual Opt-Out: $reason"
+    } else {
+      s"Manual Opt-Out: $reason"
+    }
+
+    val detailMap: Map[String, String] = if (email.isDefined) {
+      Map(taxId.name -> taxId.value, "email" -> email.getOrElse(""))
+    } else {
+      Map(taxId.name -> taxId.value)
+    }
+
     auditConnector.sendEvent(
       DataEvent(
         auditSource = appName,
         auditType = if (wasSuccessful) Succeeded else Failed,
-        tags = Map("transactionName" -> s"Manual Opt-Out: $reason"),
-        detail = Map(taxId.name -> taxId.value)
+        tags = Map("transactionName" -> transactionNameValue),
+        detail = detailMap
       )
     )
+  }
 }

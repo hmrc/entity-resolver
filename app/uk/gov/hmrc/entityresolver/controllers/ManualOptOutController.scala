@@ -105,10 +105,10 @@ class ManualOptOutController @Inject() (
 
     result.flatten.map { response =>
       response.header.status match {
-        case OK                  => audit(transactionStatus = true, taxIds.head, "Opted out")
-        case CONFLICT            => audit(transactionStatus = true, taxIds.head, "Already opted out")
-        case NOT_FOUND           => audit(transactionStatus = true, taxIds.head, "No preference")
-        case PRECONDITION_FAILED => audit(transactionStatus = false, taxIds.head, "No EntityId")
+        case OK                  => audit(transactionStatus = true, taxIds.head, "Opted out", Some(email))
+        case CONFLICT            => audit(transactionStatus = true, taxIds.head, "Already opted out", Some(email))
+        case NOT_FOUND           => audit(transactionStatus = true, taxIds.head, "No preference", Some(email))
+        case PRECONDITION_FAILED => audit(transactionStatus = false, taxIds.head, "No EntityId", Some(email))
         case _                   =>
       }
 
@@ -133,6 +133,8 @@ class ManualOptOutController @Inject() (
     }
   }
 
-  private def audit(transactionStatus: Boolean, taxId: TaxIdWithName, reason: String)(implicit hc: HeaderCarrier) =
-    optOutService.audit(transactionStatus, taxId, reason)
+  private def audit(transactionStatus: Boolean, taxId: TaxIdWithName, reason: String, email: Option[String] = None)(
+    implicit hc: HeaderCarrier
+  ) =
+    optOutService.audit(transactionStatus, taxId, reason, email)
 }

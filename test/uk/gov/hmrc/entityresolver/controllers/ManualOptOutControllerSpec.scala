@@ -58,7 +58,7 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
       private val result = call(controller.manualOptOut(saUtrRegime, utrId), FakeRequest())
       status(result) mustBe Status.OK
 
-      verify(mockService, times(1)).audit(argEq(true), argEq(utr), argEq("Opted out"))(any[HeaderCarrier])
+      verify(mockService, times(1)).audit(argEq(true), argEq(utr), argEq("Opted out"), argEq(None))(any[HeaderCarrier])
     }
 
     "return OK and audit as succeeded with manual opt out for a nino if entityId is present, opted in and call to opt out successful" in new TestCase {
@@ -70,7 +70,7 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
       private val result = call(controller.manualOptOut(ninoRegime, ninoId), FakeRequest())
       status(result) mustBe Status.OK
 
-      verify(mockService, times(1)).audit(argEq(true), argEq(nino), argEq("Opted out"))(any[HeaderCarrier])
+      verify(mockService, times(1)).audit(argEq(true), argEq(nino), argEq("Opted out"), argEq(None))(any[HeaderCarrier])
     }
 
     "return OK and audit as succeeded with manual opt out for a itsa if entityId is present, opted in and call to opt out successful" in new TestCase {
@@ -82,7 +82,7 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
       private val result = call(controller.manualOptOut(itsaRegime, itsaId), FakeRequest())
       status(result) mustBe Status.OK
 
-      verify(mockService, times(1)).audit(argEq(true), argEq(itsa), argEq("Opted out"))(any[HeaderCarrier])
+      verify(mockService, times(1)).audit(argEq(true), argEq(itsa), argEq("Opted out"), argEq(None))(any[HeaderCarrier])
     }
 
     "return CONFLICT and audit as succeeded with already opted out if entityId is present but preference already opted out" in new TestCase {
@@ -93,7 +93,9 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
       private val result = call(controller.manualOptOut(saUtrRegime, utrId), FakeRequest())
       status(result) mustBe Status.CONFLICT
 
-      verify(mockService, times(1)).audit(argEq(true), argEq(utr), argEq("Already opted out"))(any[HeaderCarrier])
+      verify(mockService, times(1)).audit(argEq(true), argEq(utr), argEq("Already opted out"), argEq(None))(
+        any[HeaderCarrier]
+      )
       verify(mockService, times(1)).optOut(argEq(entityWithUtr))(any[HeaderCarrier], any[Request[AnyContent]])
     }
 
@@ -105,7 +107,9 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
       private val result = call(controller.manualOptOut(saUtrRegime, utrId), FakeRequest())
       status(result) mustBe Status.NOT_FOUND
 
-      verify(mockService, times(1)).audit(argEq(true), argEq(utr), argEq("No preference"))(any[HeaderCarrier])
+      verify(mockService, times(1)).audit(argEq(true), argEq(utr), argEq("No preference"), argEq(None))(
+        any[HeaderCarrier]
+      )
       verify(mockService, times(1)).optOut(argEq(entityWithUtr))(any[HeaderCarrier], any[Request[AnyContent]])
     }
 
@@ -117,7 +121,9 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
       private val result = call(controller.manualOptOut(saUtrRegime, utrId), FakeRequest())
       status(result) mustBe Status.INTERNAL_SERVER_ERROR
 
-      verify(mockService, times(0)).audit(anyBoolean(), any[TaxIdWithName](), anyString())(any[HeaderCarrier])
+      verify(mockService, times(0)).audit(anyBoolean(), any[TaxIdWithName](), anyString(), argEq(None))(
+        any[HeaderCarrier]
+      )
     }
 
     "return PRECONDITION_FAILED and audit as failed with No EntityId if entityId is not found" in new TestCase {
@@ -126,14 +132,18 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
       private val result = call(controller.manualOptOut(saUtrRegime, utrId), FakeRequest())
       status(result) mustBe Status.PRECONDITION_FAILED
 
-      verify(mockService, times(1)).audit(argEq(false), argEq(utr), argEq("No EntityId"))(any[HeaderCarrier])
+      verify(mockService, times(1)).audit(argEq(false), argEq(utr), argEq("No EntityId"), argEq(None))(
+        any[HeaderCarrier]
+      )
       verify(mockService, times(0)).optOut(argEq(entityWithUtr))(any[HeaderCarrier], any[Request[AnyContent]])
     }
 
     "return NOT_FOUND without audit if regime not supported" in new TestCase {
       private val result = call(controller.manualOptOut("unknown-regime", "123456"), FakeRequest())
       status(result) mustBe Status.NOT_FOUND
-      verify(mockService, times(0)).audit(anyBoolean(), any[TaxIdWithName](), anyString())(any[HeaderCarrier])
+      verify(mockService, times(0)).audit(anyBoolean(), any[TaxIdWithName](), anyString(), argEq(None))(
+        any[HeaderCarrier]
+      )
     }
   }
 
@@ -152,6 +162,10 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
       val result: Future[Result] = route(application, request).value
 
       status(result) mustBe OK
+
+      verify(mockService, times(1)).audit(argEq(true), argEq(nino), argEq("Opted out"), argEq(Some(testEmail)))(
+        any[HeaderCarrier]
+      )
     }
 
     "throw exception for invalid json" in new TestCase {
@@ -162,6 +176,10 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
       val result: Future[Result] = route(application, request).value
 
       status(result) mustBe INTERNAL_SERVER_ERROR
+
+      verify(mockService, times(0)).audit(anyBoolean(), any[TaxIdWithName](), anyString(), any[Option[String]]())(
+        any[HeaderCarrier]
+      )
     }
 
     "return OK and audit as succeeded with fraud email manual opt out for fraud email payload," +
@@ -181,6 +199,10 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
         val result: Future[Result] = route(application, request).value
 
         status(result) mustBe OK
+
+        verify(mockService, times(1)).audit(argEq(true), argEq(nino), argEq("Opted out"), argEq(Some(testEmail)))(
+          any[HeaderCarrier]
+        )
       }
 
     "return NOT_IMPLEMENTED and audit as succeeded with fraud email manual opt out for fraud email payload," +
@@ -195,6 +217,10 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
         val result: Future[Result] = route(application, request).value
 
         status(result) mustBe NOT_IMPLEMENTED
+
+        verify(mockService, times(0)).audit(anyBoolean(), any[TaxIdWithName](), anyString(), any[Option[String]]())(
+          any[HeaderCarrier]
+        )
       }
 
     "return CONFLICT and audit as succeeded with fraud email manual opt out for fraud email payload," +
@@ -214,6 +240,11 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
         val result: Future[Result] = route(application, request).value
 
         status(result) mustBe CONFLICT
+
+        verify(mockService, times(1))
+          .audit(argEq(true), argEq(nino), argEq("Already opted out"), argEq(Some(testEmail)))(
+            any[HeaderCarrier]
+          )
       }
 
     "return NOT_FOUND and audit as failed with No Preference for fraud email payload," +
@@ -232,6 +263,11 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
         val result: Future[Result] = route(application, request).value
 
         status(result) mustBe NOT_FOUND
+
+        verify(mockService, times(1))
+          .audit(argEq(true), argEq(nino), argEq("No preference"), argEq(Some(testEmail)))(
+            any[HeaderCarrier]
+          )
       }
 
     "return INTERNAL_SERVER_ERROR if entityId is present and call to connector fails" in new TestCase {
