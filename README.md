@@ -316,6 +316,7 @@ Responds with status:
 | `/entity-resolver-admin/:entityId`                   | GET, DELETE      | Determine validity for the entityId; or delete the entity [More...](#get-entity-resolver-adminentityid)            |
 | `/entity-resolver-admin/paye/:nino`                  | GET              | Fetch and create the entity for the nino [More...](#get-entity-resolver-adminpayenino)                             |
 | `/entity-resolver-admin/manual-opt-out/:regime/:utr` | POST             | Opt the user out of paperless [More...](#post-entity-resolver-adminmanual-opt-out)                                 |
+| `/entity-resolver-admin/fraud-email-manual-opt-out` | POST             | Opt the user out of paperless for fraud email [More...](#post-entity-resolver-adminfraud-email-manual-opt-out)                                 |
   
 ### POST /entity-resolver-admin/manual-opt-out/:regime/:utr
 
@@ -377,6 +378,21 @@ Responds with status:
 
 * `200` if the entity is found for the nino
 Example response with body:
+
+### POST /entity-resolver-admin/fraud-email-manual-opt-out
+
+This end point must not be used without understanding of the consequences for the customer.
+This call will cause the given customer's preference to be altered to be opted out (with event fraud-email-opt-out) with of paperless communications.
+This is audited in both entity-resolver as a Fraud Email Manual Opt Out and also audited as an fraud-email-opt-out in the preferences service.
+
+Request for this endpoint contains a valid nino, a valid sautr and a valid email adddress 
+
+Responds with status:
+
+* `200` if the entity is found for either nino or sautr with matching email address, the user is opted out
+* `404` if the preference is not found for both nino or utr with matching email address
+* `409` if the entity is found for either nino or sautr with matching email address and is already opted out
+* `412` if the entity for both nino or sautr is not found
 
 ```
 7ca752a5-14e4-4c29-bfb2-13bcd785e713
