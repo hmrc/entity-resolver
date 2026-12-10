@@ -69,8 +69,8 @@ class ManualOptOutService @Inject() (
       .flatMap {
         case Some(preferenceStatus) =>
           for {
-            maybeGenericResult    <- optOutTerms("generic", preferenceStatus.maybeGeneric, entity)
-            maybeTaxCreditsResult <- optOutTerms("taxCredits", preferenceStatus.maybeTaxCredits, entity)
+            maybeGenericResult    <- optOutTerms("generic", preferenceStatus.maybeGeneric, entity, Some(email))
+            maybeTaxCreditsResult <- optOutTerms("taxCredits", preferenceStatus.maybeTaxCredits, entity, Some(email))
           } yield calculateOptOutResult(maybeGenericResult, maybeTaxCreditsResult)
         case _ => Future.successful(Results.NotFound)
       }
@@ -83,12 +83,13 @@ class ManualOptOutService @Inject() (
   private def optOutTerms(
     terms: String,
     maybeOptedIn: Option[Boolean],
-    entity: Entity
+    entity: Entity,
+    fraudEmail: Option[String] = None
   )(implicit hc: HeaderCarrier): Future[Option[Boolean]] =
     maybeOptedIn match {
       case Some(optedIn) =>
         if (optedIn) {
-          preferencesConnector.optOutTerms(entity.id, terms).map(Some.apply)
+          preferencesConnector.optOutTerms(entity.id, terms, fraudEmail).map(Some.apply)
         } else {
           Future.successful(None)
         }

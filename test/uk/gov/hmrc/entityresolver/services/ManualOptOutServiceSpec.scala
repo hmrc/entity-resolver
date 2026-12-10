@@ -47,7 +47,7 @@ class ManualOptOutServiceSpec extends PlaySpec with ScalaFutures with MockitoSug
       when(mockPreferencesConnector.getPreferencesForOptOut(entityId))
         .thenReturn(Future.successful(Some(PreferenceStatus(maybeGeneric = Some(true), maybeTaxCredits = None))))
 
-      when(mockPreferencesConnector.optOutTerms(entityId, "generic"))
+      when(mockPreferencesConnector.optOutTerms(entityId, "generic", None))
         .thenReturn(Future.successful(true))
 
       manualOptOutService.optOut(entity).futureValue mustBe Results.Ok
@@ -65,10 +65,10 @@ class ManualOptOutServiceSpec extends PlaySpec with ScalaFutures with MockitoSug
       when(mockPreferencesConnector.getPreferencesForOptOut(entityId))
         .thenReturn(Future.successful(Some(PreferenceStatus(maybeGeneric = Some(true), maybeTaxCredits = Some(true)))))
 
-      when(mockPreferencesConnector.optOutTerms(entityId, "generic"))
+      when(mockPreferencesConnector.optOutTerms(entityId, "generic", None))
         .thenReturn(Future.successful(true))
 
-      when(mockPreferencesConnector.optOutTerms(entityId, "taxCredits"))
+      when(mockPreferencesConnector.optOutTerms(entityId, "taxCredits", None))
         .thenReturn(Future.successful(true))
 
       manualOptOutService.optOut(entity).futureValue mustBe Results.Ok
@@ -79,7 +79,7 @@ class ManualOptOutServiceSpec extends PlaySpec with ScalaFutures with MockitoSug
       when(mockPreferencesConnector.getPreferencesForOptOut(entityId))
         .thenReturn(Future.successful(Some(PreferenceStatus(maybeGeneric = Some(true), maybeTaxCredits = Some(false)))))
 
-      when(mockPreferencesConnector.optOutTerms(entityId, "generic"))
+      when(mockPreferencesConnector.optOutTerms(entityId, "generic", None))
         .thenReturn(Future.successful(true))
 
       manualOptOutService.optOut(entity).futureValue mustBe Results.Ok
@@ -89,7 +89,7 @@ class ManualOptOutServiceSpec extends PlaySpec with ScalaFutures with MockitoSug
       when(mockPreferencesConnector.getPreferencesForOptOut(entityId))
         .thenReturn(Future.successful(Some(PreferenceStatus(maybeGeneric = Some(false), maybeTaxCredits = Some(true)))))
 
-      when(mockPreferencesConnector.optOutTerms(entityId, "taxCredits"))
+      when(mockPreferencesConnector.optOutTerms(entityId, "taxCredits", None))
         .thenReturn(Future.successful(true))
 
       manualOptOutService.optOut(entity).futureValue mustBe Results.Ok
@@ -141,7 +141,7 @@ class ManualOptOutServiceSpec extends PlaySpec with ScalaFutures with MockitoSug
         when(mockPreferencesConnector.getPreferencesForOptOut(entityId, Some(email)))
           .thenReturn(Future.successful(Some(PreferenceStatus(maybeGeneric = Some(true), maybeTaxCredits = None))))
 
-        when(mockPreferencesConnector.optOutTerms(entityId, "generic"))
+        when(mockPreferencesConnector.optOutTerms(entityId, "generic", Some(email)))
           .thenReturn(Future.successful(true))
 
         val result: Future[Result] = manualOptOutService.fraudEmailOptOut(entity, email)
