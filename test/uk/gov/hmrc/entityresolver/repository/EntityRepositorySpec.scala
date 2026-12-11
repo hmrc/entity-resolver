@@ -165,8 +165,8 @@ class EntityRepositorySpec
 
   "findByAll" should {
     "return empty list if no matches with the given tax ids" in new TestCase {
-      repository.findByAll(Set(Generate.utr)).futureValue mustBe List.empty
-      repository.findByAll(Set(Generate.nino)).futureValue mustBe List.empty
+      repository.findByAll(Set(Generate.utr)).futureValue mustBe empty
+      repository.findByAll(Set(Generate.nino)).futureValue mustBe empty
     }
 
     "return empty list if no matches with the given tax ids" when {
@@ -175,7 +175,7 @@ class EntityRepositorySpec
         private val entity: Entity = Entity(EntityId.generate(), nino)
 
         repository.confirm(entity).futureValue.id mustBe entity.id
-        repository.findByAll(Set(nino, Generate.utr)).futureValue mustBe List.empty
+        repository.findByAll(Set(nino, Generate.utr)).futureValue mustBe empty
       }
 
       "record with utr is present but not with nino" in new TestCase {
@@ -184,7 +184,7 @@ class EntityRepositorySpec
 
         repository.confirm(entity).futureValue.id mustBe entity.id
 
-        repository.findByAll(Set(Generate.nino, utr)).futureValue mustBe List.empty
+        repository.findByAll(Set(Generate.nino, utr)).futureValue mustBe empty
       }
     }
 
@@ -195,18 +195,19 @@ class EntityRepositorySpec
 
       repository.confirm(entity).futureValue.id mustBe entity.id
 
-      repository.findByAll(Set(nino, utr)).futureValue mustBe List(entity)
+      repository.findByAll(Set(nino, utr)).futureValue mustBe Some(entity)
     }
 
     "find a record having all of the given tax ids" in new TestCase {
       private val utr = Generate.utr
       private val nino = Generate.nino
       private val ctutr = Generate.ctUtr
+
       private val entity = Entity(EntityId.generate(), utr, nino, ctutr)
 
       repository.confirm(entity).futureValue.id mustBe entity.id
 
-      repository.findByAll(Set(utr, nino, ctutr)).futureValue mustBe List(entity)
+      repository.findByAll(Set(utr, nino, ctutr)).futureValue mustBe Some(entity)
     }
   }
 

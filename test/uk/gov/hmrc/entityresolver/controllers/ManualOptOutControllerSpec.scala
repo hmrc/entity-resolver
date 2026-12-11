@@ -155,7 +155,7 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
 
   "fraudEmailManualOptOut" should {
     "successfully process the valid json" in new TestCase {
-      when(mockEntityRepo.findByAll(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Seq(entityWithNino)))
+      when(mockEntityRepo.findByAll(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Some(entityWithNino)))
       when(
         mockService.fraudEmailOptOut(argEq(entityWithNino), argEq(testEmail))(any[HeaderCarrier])
       )
@@ -192,7 +192,7 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
     "return OK and audit as succeeded with fraud email manual opt out for fraud email payload," +
       " if only one entityId (for the fraud payload) is present, opted in and call to opt out successful" in new TestCase {
 
-        when(mockEntityRepo.findByAll(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Seq(entityWithNino)))
+        when(mockEntityRepo.findByAll(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Some(entityWithNino)))
         when(
           mockService
             .fraudEmailOptOut(argEq(entityWithNino), argEq(testEmail))(any[HeaderCarrier])
@@ -213,29 +213,10 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
           )
       }
 
-    "return NOT_IMPLEMENTED and audit as succeeded with fraud email manual opt out for fraud email payload," +
-      " if multiple entityIds are present, opted in and call to opt out successful" in new TestCase {
-        when(mockEntityRepo.findByAll(any[Set[TaxIdWithName]]()))
-          .thenReturn(Future.successful(Seq(entityWithNino, entityWithUtr)))
-
-        implicit val request: FakeRequest[AnyContentAsJson] =
-          fakeRequest(POST, routes.ManualOptOutController.fraudEmailManualOptOut().url)
-            .withJsonBody(fraudEmailPayloadJson)
-
-        val result: Future[Result] = route(application, request).value
-
-        status(result) mustBe NOT_IMPLEMENTED
-
-        verify(mockService, times(0))
-          .audit(anyBoolean(), any[Set[TaxIdWithName]](), anyString(), any[Option[String]]())(
-            any[HeaderCarrier]
-          )
-      }
-
     "return CONFLICT and audit as succeeded with fraud email manual opt out for fraud email payload," +
       " if entityId is present but preference already opted out" in new TestCase {
 
-        when(mockEntityRepo.findByAll(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Seq(entityWithNino)))
+        when(mockEntityRepo.findByAll(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Some(entityWithNino)))
         when(
           mockService
             .fraudEmailOptOut(argEq(entityWithNino), argEq(testEmail))(any[HeaderCarrier])
@@ -258,7 +239,7 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
 
     "return NOT_FOUND and audit as failed with No Preference for fraud email payload," +
       " if entityId is present but no matching preference" in new TestCase {
-        when(mockEntityRepo.findByAll(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Seq(entityWithNino)))
+        when(mockEntityRepo.findByAll(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Some(entityWithNino)))
         when(
           mockService
             .fraudEmailOptOut(argEq(entityWithNino), argEq(testEmail))(any[HeaderCarrier])
@@ -280,7 +261,7 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
       }
 
     "return INTERNAL_SERVER_ERROR if entityId is present and call to connector fails" in new TestCase {
-      when(mockEntityRepo.findByAll(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Seq(entityWithNino)))
+      when(mockEntityRepo.findByAll(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Some(entityWithNino)))
       when(
         mockService.fraudEmailOptOut(argEq(entityWithNino), argEq(testEmail))(any[HeaderCarrier])
       )
@@ -296,7 +277,7 @@ class ManualOptOutControllerSpec extends PlaySpec with MockitoSugar with ScalaFu
     }
 
     "return PRECONDITION_FAILED and audit as failed with No EntityId if entityId is not found" in new TestCase {
-      when(mockEntityRepo.findByAll(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(Seq()))
+      when(mockEntityRepo.findByAll(any[Set[TaxIdWithName]]())).thenReturn(Future.successful(None))
 
       implicit val request: FakeRequest[AnyContentAsJson] =
         fakeRequest(POST, routes.ManualOptOutController.fraudEmailManualOptOut().url)

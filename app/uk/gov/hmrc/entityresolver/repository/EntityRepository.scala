@@ -180,9 +180,17 @@ class EntityRepository @Inject() (
     collection.find(Filters.or(query: _*)).toFuture()
   }
 
-  def findByAll(taxIds: Set[TaxIdWithName]): Future[Seq[Entity]] = {
+  def findByAll(taxIds: Set[TaxIdWithName]): Future[Option[Entity]] = {
     val query = taxIds.map(taxId => Filters.eq(taxId.name, taxId.value)).toSeq
-    collection.find(Filters.and(query: _*)).toFuture()
+
+    collection.find(Filters.and(query: _*)).toFuture().map {
+      case Nil           => None
+      case entity :: Nil => Some(entity)
+      case entities =>
+        throw new IllegalStateException(
+          s"${entities.size} entity objects found where only one is expected for provided taxIds ${taxIds.map(_.name).mkString(",")}"
+        )
+    }
   }
 
   def updateTaxIds(entityId: EntityId, taxIds: Set[TaxIdWithName], overrideIds: Boolean = false)(implicit
