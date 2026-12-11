@@ -29,6 +29,7 @@ import play.api.mvc.Results.*
 import play.api.test.Helpers.*
 import play.api.{ Configuration, Logger }
 import play.shaded.ahc.org.asynchttpclient.exception.RemotelyClosedException
+import uk.gov.hmrc.entityresolver.TestData.{ TEST_EMAIL, TEST_EMAIL_OTHER }
 import uk.gov.hmrc.entityresolver.models.*
 import uk.gov.hmrc.http.*
 import uk.gov.hmrc.http.client.HttpClientV2
@@ -209,20 +210,6 @@ class PreferencesConnectorSpec extends ConnectorBaseSpec(PreferencesConnector.co
           }
       )
 
-    def createResponse(maybeGeneric: Option[Boolean], maybeTaxCredits: Option[Boolean]): String =
-      s"""
-         |{
-         |  "termsAndConditions" : {
-         |     "generic" : {
-         |        "accepted" : ${maybeGeneric.orNull}
-         |     },
-         |     "taxCredits" : {
-         |        "accepted" : ${maybeTaxCredits.orNull}
-         |     }
-         |  }
-         |}
-         |""".stripMargin
-
     "return a response with all None when the JSON has missing values" in new TestCase {
       val body = "{}"
       stubGetPreferencesForOptOut(TEST_ENTITY_ID, OK, body)
@@ -306,6 +293,125 @@ class PreferencesConnectorSpec extends ConnectorBaseSpec(PreferencesConnector.co
     "return a failed future on connectivity issues" in new TestCase {
       stubServerFailureCall()
       preferencesConnector.getPreferencesForOptOut(TEST_ENTITY_ID).failed.futureValue mustBe a[RemotelyClosedException]
+    }
+
+    "return a response with generic set to true when email from response matches the input email address" in new TestCase {
+      val body: String =
+        createResponseWithEmail(
+          maybeGeneric = Some(true),
+          maybeTaxCredits = None,
+          email = TEST_EMAIL,
+          pendingEmail = TEST_EMAIL_OTHER
+        )
+
+      stubGetPreferencesForOptOut(TEST_ENTITY_ID, OK, body)
+
+      val maybePreferenceStatus: Option[PreferenceStatus] =
+        preferencesConnector.getPreferencesForOptOut(TEST_ENTITY_ID, Some(TEST_EMAIL)).futureValue
+
+      maybePreferenceStatus mustBe Some(PreferenceStatus(maybeGeneric = Some(true), maybeTaxCredits = None))
+    }
+
+    "return a response with both values set to true when email from response matches the input email address" in new TestCase {
+      val body: String =
+        createResponseWithEmail(
+          maybeGeneric = Some(true),
+          maybeTaxCredits = Some(true),
+          email = TEST_EMAIL,
+          pendingEmail = TEST_EMAIL_OTHER
+        )
+
+      stubGetPreferencesForOptOut(TEST_ENTITY_ID, OK, body)
+
+      val maybePreferenceStatus: Option[PreferenceStatus] =
+        preferencesConnector.getPreferencesForOptOut(TEST_ENTITY_ID, Some(TEST_EMAIL)).futureValue
+
+      maybePreferenceStatus mustBe Some(PreferenceStatus(maybeGeneric = Some(true), maybeTaxCredits = Some(true)))
+    }
+
+    "return a response with both values set to false when email from response matches the input email address" in new TestCase {
+      val body: String =
+        createResponseWithEmail(
+          maybeGeneric = Some(false),
+          maybeTaxCredits = Some(false),
+          email = TEST_EMAIL,
+          pendingEmail = TEST_EMAIL_OTHER
+        )
+
+      stubGetPreferencesForOptOut(TEST_ENTITY_ID, OK, body)
+
+      val maybePreferenceStatus: Option[PreferenceStatus] =
+        preferencesConnector.getPreferencesForOptOut(TEST_ENTITY_ID, Some(TEST_EMAIL)).futureValue
+
+      maybePreferenceStatus mustBe Some(PreferenceStatus(maybeGeneric = Some(false), maybeTaxCredits = Some(false)))
+    }
+
+    "return a response with generic set to true when pendingEmail from response matches the input email address" in new TestCase {
+      val body: String =
+        createResponseWithEmail(
+          maybeGeneric = Some(true),
+          maybeTaxCredits = None,
+          email = TEST_EMAIL,
+          pendingEmail = TEST_EMAIL_OTHER
+        )
+
+      stubGetPreferencesForOptOut(TEST_ENTITY_ID, OK, body)
+
+      val maybePreferenceStatus: Option[PreferenceStatus] =
+        preferencesConnector.getPreferencesForOptOut(TEST_ENTITY_ID, Some(TEST_EMAIL_OTHER)).futureValue
+
+      maybePreferenceStatus mustBe Some(PreferenceStatus(maybeGeneric = Some(true), maybeTaxCredits = None))
+    }
+
+    "return a response with both values set to true when pendingEmail from response matches the input email address" in new TestCase {
+      val body: String =
+        createResponseWithEmail(
+          maybeGeneric = Some(true),
+          maybeTaxCredits = Some(true),
+          email = TEST_EMAIL,
+          pendingEmail = TEST_EMAIL_OTHER
+        )
+
+      stubGetPreferencesForOptOut(TEST_ENTITY_ID, OK, body)
+
+      val maybePreferenceStatus: Option[PreferenceStatus] =
+        preferencesConnector.getPreferencesForOptOut(TEST_ENTITY_ID, Some(TEST_EMAIL_OTHER)).futureValue
+
+      maybePreferenceStatus mustBe Some(PreferenceStatus(maybeGeneric = Some(true), maybeTaxCredits = Some(true)))
+    }
+
+    "return a response with both values set to false when pendingEmail from response matches the input email address" in new TestCase {
+      val body: String =
+        createResponseWithEmail(
+          maybeGeneric = Some(false),
+          maybeTaxCredits = Some(false),
+          email = TEST_EMAIL,
+          pendingEmail = TEST_EMAIL_OTHER
+        )
+
+      stubGetPreferencesForOptOut(TEST_ENTITY_ID, OK, body)
+
+      val maybePreferenceStatus: Option[PreferenceStatus] =
+        preferencesConnector.getPreferencesForOptOut(TEST_ENTITY_ID, Some(TEST_EMAIL_OTHER)).futureValue
+
+      maybePreferenceStatus mustBe Some(PreferenceStatus(maybeGeneric = Some(false), maybeTaxCredits = Some(false)))
+    }
+
+    "return None when preference is found but email does not match the input email address" in new TestCase {
+      val body: String =
+        createResponseWithEmail(
+          maybeGeneric = Some(true),
+          maybeTaxCredits = None,
+          email = TEST_EMAIL,
+          pendingEmail = TEST_EMAIL_OTHER
+        )
+
+      stubGetPreferencesForOptOut(TEST_ENTITY_ID, OK, body)
+
+      val maybePreferenceStatus: Option[PreferenceStatus] =
+        preferencesConnector.getPreferencesForOptOut(TEST_ENTITY_ID, Some("unmatched@test.com")).futureValue
+
+      maybePreferenceStatus mustBe None
     }
   }
 
@@ -438,13 +544,14 @@ class PreferencesConnectorSpec extends ConnectorBaseSpec(PreferencesConnector.co
   "optOutTerms" should {
     val terms = "termIdentifier"
     val payload = s"""{"$terms":{"accepted":false, "manualOptOut":true}}"""
+    val payloadForFraudEmail = s"""{"$terms":{"accepted":false, "fraudEmailManualOptOut":true}}"""
     val entityId = EntityId("1234453")
 
-    def stubOptOutTerms(statusCode: Int): Unit =
+    def stubOptOutTerms(statusCode: Int, payLoad: String): Unit =
       wireMockServer.stubFor(
         WireMock
           .post(WireMock.urlEqualTo(s"/preferences-admin/optout/${entityId.value}"))
-          .withRequestBody(WireMock.equalToJson(payload))
+          .withRequestBody(WireMock.equalToJson(payLoad))
           .willReturn {
             WireMock
               .aResponse()
@@ -452,34 +559,73 @@ class PreferencesConnectorSpec extends ConnectorBaseSpec(PreferencesConnector.co
           }
       )
 
-    "return true when OK is returned" in new TestCase {
-      stubOptOutTerms(OK)
-      private val updatedOptOutTerms: Boolean = preferencesConnector.optOutTerms(entityId, terms).futureValue
+    "return true" when {
+      "OK is returned and fraudEmail is None" in new TestCase {
+        stubOptOutTerms(OK, payload)
+        private val updatedOptOutTerms: Boolean = preferencesConnector.optOutTerms(entityId, terms).futureValue
 
-      updatedOptOutTerms mustBe true
+        updatedOptOutTerms mustBe true
+      }
 
+      "OK is returned and fraudEmail is present" in new TestCase {
+        stubOptOutTerms(OK, payloadForFraudEmail)
+        private val updatedOptOutTerms: Boolean =
+          preferencesConnector.optOutTerms(entityId, terms, Some(TEST_EMAIL)).futureValue
+
+        updatedOptOutTerms mustBe true
+      }
     }
 
-    "return false when OK is returned" in new TestCase {
-      stubOptOutTerms(CONFLICT)
-      private val updatedOptOutTerms: Boolean = preferencesConnector.optOutTerms(entityId, terms).futureValue
+    "return false" when {
+      "CONFLICT is returned and fraudEmail is None" in new TestCase {
+        stubOptOutTerms(CONFLICT, payload)
+        private val updatedOptOutTerms: Boolean = preferencesConnector.optOutTerms(entityId, terms).futureValue
 
-      updatedOptOutTerms mustBe false
+        updatedOptOutTerms mustBe false
+      }
+
+      "CONFLICT is returned and fraudEmail is present" in new TestCase {
+        stubOptOutTerms(CONFLICT, payloadForFraudEmail)
+        private val updatedOptOutTerms: Boolean =
+          preferencesConnector.optOutTerms(entityId, terms, Some(TEST_EMAIL)).futureValue
+
+        updatedOptOutTerms mustBe false
+      }
     }
 
-    "throw a UnexpectedOptOutResponseException on an unexpected status code" in new TestCase {
-      stubOptOutTerms(NOT_FOUND)
+    "throw a UnexpectedOptOutResponseException on an unexpected status code" when {
+      "NOT_FOUND is returned and fraudEmail is None" in new TestCase {
+        stubOptOutTerms(NOT_FOUND, payload)
 
-      private val errorOnUnexpectedStatusCode = preferencesConnector.optOutTerms(entityId, terms).failed.futureValue
+        private val errorOnUnexpectedStatusCode = preferencesConnector.optOutTerms(entityId, terms).failed.futureValue
 
-      errorOnUnexpectedStatusCode mustBe an[UnexpectedOptOutResponseException]
+        errorOnUnexpectedStatusCode mustBe an[UnexpectedOptOutResponseException]
+      }
+
+      "NOT_FOUND is returned and fraudEmail is present" in new TestCase {
+        stubOptOutTerms(NOT_FOUND, payloadForFraudEmail)
+
+        private val errorOnUnexpectedStatusCode =
+          preferencesConnector.optOutTerms(entityId, terms, Some(TEST_EMAIL)).failed.futureValue
+
+        errorOnUnexpectedStatusCode mustBe an[UnexpectedOptOutResponseException]
+      }
     }
 
-    "return a failed future on connectivity issues" in new TestCase {
-      stubServerFailureCall()
-      preferencesConnector.optOutTerms(TEST_ENTITY_ID, terms).failed.futureValue mustBe a[RemotelyClosedException]
-    }
+    "return a failed future on connectivity issues" when {
+      "RemotelyClosedException occurs and fraudEmail is None" in new TestCase {
+        stubServerFailureCall()
+        preferencesConnector.optOutTerms(TEST_ENTITY_ID, terms).failed.futureValue mustBe a[RemotelyClosedException]
+      }
 
+      "RemotelyClosedException occurs and fraudEmail is present" in new TestCase {
+        stubServerFailureCall()
+        preferencesConnector
+          .optOutTerms(TEST_ENTITY_ID, terms, Some(TEST_EMAIL))
+          .failed
+          .futureValue mustBe a[RemotelyClosedException]
+      }
+    }
   }
 
   "EntityResolverRequest.format" should {
@@ -504,6 +650,46 @@ class PreferencesConnectorSpec extends ConnectorBaseSpec(PreferencesConnector.co
     }
   }
 
+  private def createResponse(
+    maybeGeneric: Option[Boolean],
+    maybeTaxCredits: Option[Boolean]
+  ): String =
+    s"""
+       |{
+       |  "termsAndConditions" : {
+       |     "generic" : {
+       |        "accepted" : ${maybeGeneric.orNull}
+       |     },
+       |     "taxCredits" : {
+       |        "accepted" : ${maybeTaxCredits.orNull}
+       |     }
+       |  }
+       |}
+       |""".stripMargin
+
+  private def createResponseWithEmail(
+    maybeGeneric: Option[Boolean] = None,
+    maybeTaxCredits: Option[Boolean] = None,
+    email: String,
+    pendingEmail: String
+  ): String =
+    s"""
+       |{
+       |  "termsAndConditions" : {
+       |     "generic" : {
+       |        "accepted" : ${maybeGeneric.orNull}
+       |     },
+       |     "taxCredits" : {
+       |        "accepted" : ${maybeTaxCredits.orNull}
+       |     }
+       |  },
+       |  "email":{
+       |    "email":"$email",
+       |    "pendingEmail":"$pendingEmail"
+       |  }
+       |}
+       |""".stripMargin
+
   class TestCase {
     implicit val hc: HeaderCarrier = HeaderCarrier()
 
@@ -522,7 +708,6 @@ class PreferencesConnectorSpec extends ConnectorBaseSpec(PreferencesConnector.co
     val logger: LogbackLogger = Logger(preferencesConnector.getClass).underlyingLogger.asInstanceOf[LogbackLogger]
 
     val mockHttpClient: HttpClientV2 = app.injector.instanceOf[HttpClientV2]
-
   }
 
 }

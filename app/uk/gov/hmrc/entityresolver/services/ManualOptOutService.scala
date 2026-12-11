@@ -16,8 +16,10 @@
 
 package uk.gov.hmrc.entityresolver.services
 
+import play.api.libs.json.JsValue
 import play.api.mvc.{ AnyContent, Request, Result, Results }
 import play.api.{ Logger, mvc }
+import uk.gov.hmrc.domain.{ Nino, SaUtr }
 import uk.gov.hmrc.domain.TaxIds.TaxIdWithName
 import uk.gov.hmrc.entityresolver.connectors.PreferencesConnector
 import uk.gov.hmrc.entityresolver.models.{ Entity, PreferenceStatus }
@@ -59,15 +61,36 @@ class ManualOptOutService @Inject() (
 
   }
 
+  def fraudEmailOptOut(entity: Entity, email: String)(implicit hc: HeaderCarrier): Future[Result] = {
+
+    val eventualMaybePreferenceStatus: Future[Option[PreferenceStatus]] =
+      preferencesConnector.getPreferencesForOptOut(entity.id, Some(email))
+
+    eventualMaybePreferenceStatus
+      .flatMap {
+        case Some(preferenceStatus) =>
+          for {
+            maybeGenericResult    <- optOutTerms("generic", preferenceStatus.maybeGeneric, entity, Some(email))
+            maybeTaxCreditsResult <- optOutTerms("taxCredits", preferenceStatus.maybeTaxCredits, entity, Some(email))
+          } yield calculateOptOutResult(maybeGenericResult, maybeTaxCreditsResult)
+        case _ => Future.successful(Results.NotFound)
+      }
+      .recover { case error =>
+        logger.error(s"failed getting preference status for ${entity.id}", error)
+        Results.InternalServerError
+      }
+  }
+
   private def optOutTerms(
     terms: String,
     maybeOptedIn: Option[Boolean],
-    entity: Entity
+    entity: Entity,
+    fraudEmail: Option[String] = None
   )(implicit hc: HeaderCarrier): Future[Option[Boolean]] =
     maybeOptedIn match {
       case Some(optedIn) =>
         if (optedIn) {
-          preferencesConnector.optOutTerms(entity.id, terms).map(Some.apply)
+          preferencesConnector.optOutTerms(entity.id, terms, fraudEmail).map(Some.apply)
         } else {
           Future.successful(None)
         }
@@ -85,13 +108,30 @@ class ManualOptOutService @Inject() (
       Results.Conflict
     }
 
-  def audit(wasSuccessful: Boolean, taxId: TaxIdWithName, reason: String)(implicit hc: HeaderCarrier): Future[Any] =
+  def audit(wasSuccessful: Boolean, taxIds: Set[TaxIdWithName], reason: String, email: Option[String] = None)(implicit
+    hc: HeaderCarrier
+  ): Future[Any] = {
+    val transactionNameValue: String = if (email.isDefined) {
+      s"Fraud Email Manual Opt-Out: $reason"
+    } else {
+      s"Manual Opt-Out: $reason"
+    }
+
+    val taxIdMapForAudit: Map[String, String] = taxIds.map(taxId => taxId.name -> taxId.value).toMap
+
+    val detailMap: Map[String, String] = if (email.isDefined) {
+      taxIdMapForAudit ++ Map("email" -> email.getOrElse(""))
+    } else {
+      taxIdMapForAudit
+    }
+
     auditConnector.sendEvent(
       DataEvent(
         auditSource = appName,
         auditType = if (wasSuccessful) Succeeded else Failed,
-        tags = Map("transactionName" -> s"Manual Opt-Out: $reason"),
-        detail = Map(taxId.name -> taxId.value)
+        tags = Map("transactionName" -> transactionNameValue),
+        detail = detailMap
       )
     )
+  }
 }
