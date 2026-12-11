@@ -19,6 +19,7 @@ package uk.gov.hmrc.entityresolver.services
 import play.api.libs.json.JsValue
 import play.api.mvc.{ AnyContent, Request, Result, Results }
 import play.api.{ Logger, mvc }
+import uk.gov.hmrc.domain.{ Nino, SaUtr }
 import uk.gov.hmrc.domain.TaxIds.TaxIdWithName
 import uk.gov.hmrc.entityresolver.connectors.PreferencesConnector
 import uk.gov.hmrc.entityresolver.models.{ Entity, PreferenceStatus }
@@ -107,7 +108,7 @@ class ManualOptOutService @Inject() (
       Results.Conflict
     }
 
-  def audit(wasSuccessful: Boolean, taxId: TaxIdWithName, reason: String, email: Option[String] = None)(implicit
+  def audit(wasSuccessful: Boolean, taxIds: Set[TaxIdWithName], reason: String, email: Option[String] = None)(implicit
     hc: HeaderCarrier
   ): Future[Any] = {
     val transactionNameValue: String = if (email.isDefined) {
@@ -116,10 +117,12 @@ class ManualOptOutService @Inject() (
       s"Manual Opt-Out: $reason"
     }
 
+    val taxIdMapForAudit: Map[String, String] = taxIds.map(taxId => taxId.name -> taxId.value).toMap
+
     val detailMap: Map[String, String] = if (email.isDefined) {
-      Map(taxId.name -> taxId.value, "email" -> email.getOrElse(""))
+      taxIdMapForAudit ++ Map("email" -> email.getOrElse(""))
     } else {
-      Map(taxId.name -> taxId.value)
+      taxIdMapForAudit
     }
 
     auditConnector.sendEvent(

@@ -82,10 +82,10 @@ class ManualOptOutController @Inject() (
       }
       .map { response =>
         response.header.status match {
-          case OK                  => audit(transactionStatus = true, taxId, "Opted out")
-          case CONFLICT            => audit(transactionStatus = true, taxId, "Already opted out")
-          case NOT_FOUND           => audit(transactionStatus = true, taxId, "No preference")
-          case PRECONDITION_FAILED => audit(transactionStatus = false, taxId, "No EntityId")
+          case OK                  => audit(transactionStatus = true, Set(taxId), "Opted out")
+          case CONFLICT            => audit(transactionStatus = true, Set(taxId), "Already opted out")
+          case NOT_FOUND           => audit(transactionStatus = true, Set(taxId), "No preference")
+          case PRECONDITION_FAILED => audit(transactionStatus = false, Set(taxId), "No EntityId")
           case _                   =>
         }
         response
@@ -96,21 +96,19 @@ class ManualOptOutController @Inject() (
     email: String
   )(implicit hc: HeaderCarrier) = {
     val result: Future[Future[Result]] = for {
-      entities: Seq[Entity] <- entityRepository.findByAny(taxIds)
+      entities: Seq[Entity] <- entityRepository.findByAll(taxIds)
     } yield entities match {
       case entities if entities.size == 1 => optOutService.fraudEmailOptOut(entities.head, email)
       case entities if entities.size > 1 => Future.successful(NotImplemented) // To be implemented in upcoming scenarios
       case _                             => Future.successful(PreconditionFailed)
     }
 
-    val taxIdForAuditLog = taxIds.find(taxId => taxId.name == "nino").getOrElse(taxIds.head)
-
     result.flatten.map { response =>
       response.header.status match {
-        case OK                  => audit(transactionStatus = true, taxIdForAuditLog, "Opted out", Some(email))
-        case CONFLICT            => audit(transactionStatus = true, taxIdForAuditLog, "Already opted out", Some(email))
-        case NOT_FOUND           => audit(transactionStatus = true, taxIdForAuditLog, "No preference", Some(email))
-        case PRECONDITION_FAILED => audit(transactionStatus = false, taxIdForAuditLog, "No EntityId", Some(email))
+        case OK                  => audit(transactionStatus = true, taxIds, "Opted out", Some(email))
+        case CONFLICT            => audit(transactionStatus = true, taxIds, "Already opted out", Some(email))
+        case NOT_FOUND           => audit(transactionStatus = true, taxIds, "No preference", Some(email))
+        case PRECONDITION_FAILED => audit(transactionStatus = false, taxIds, "No EntityId", Some(email))
         case _                   =>
       }
 
@@ -135,8 +133,13 @@ class ManualOptOutController @Inject() (
     }
   }
 
-  private def audit(transactionStatus: Boolean, taxId: TaxIdWithName, reason: String, email: Option[String] = None)(
-    implicit hc: HeaderCarrier
+  private def audit(
+    transactionStatus: Boolean,
+    taxIds: Set[TaxIdWithName],
+    reason: String,
+    email: Option[String] = None
+  )(implicit
+    hc: HeaderCarrier
   ) =
-    optOutService.audit(transactionStatus, taxId, reason, email)
+    optOutService.audit(transactionStatus, taxIds, reason, email)
 }

@@ -184,7 +184,7 @@ class ManualOptOutServiceSpec extends PlaySpec with ScalaFutures with MockitoSug
     "log the audit details correctly" when {
 
       "audit TxSucceeded for UTR" in new AuditTestCase {
-        await(manualOptOutService.audit(wasSuccessful = true, utr, "Opted out"))
+        await(manualOptOutService.audit(wasSuccessful = true, Set(utr), "Opted out"))
 
         dataEventCaptor.getValue must have(
           Symbol("auditSource")("entity-resolver"),
@@ -202,8 +202,28 @@ class ManualOptOutServiceSpec extends PlaySpec with ScalaFutures with MockitoSug
         )
       }
 
+      "audit TxSucceeded for with NINO and UTR" in new AuditTestCase {
+        await(manualOptOutService.audit(wasSuccessful = true, Set(nino, utr), "Opted out"))
+
+        dataEventCaptor.getValue must have(
+          Symbol("auditSource")("entity-resolver"),
+          Symbol("auditType")("TxSucceeded"),
+          Symbol("tags")(
+            Map(
+              "transactionName" -> "Manual Opt-Out: Opted out"
+            )
+          ),
+          Symbol("detail")(
+            Map(
+              "nino"  -> nino.value,
+              "sautr" -> utr.value
+            )
+          )
+        )
+      }
+
       "audit TxSucceeded for UTR when email is present" in new AuditTestCase {
-        await(manualOptOutService.audit(wasSuccessful = true, utr, "Opted out", Some(TEST_EMAIL)))
+        await(manualOptOutService.audit(wasSuccessful = true, Set(utr), "Opted out", Some(TEST_EMAIL)))
 
         dataEventCaptor.getValue must have(
           Symbol("auditSource")("entity-resolver"),
@@ -223,7 +243,7 @@ class ManualOptOutServiceSpec extends PlaySpec with ScalaFutures with MockitoSug
       }
 
       "audit TxSucceeded for NINO" in new AuditTestCase {
-        await(manualOptOutService.audit(wasSuccessful = true, nino, "Opted out"))
+        await(manualOptOutService.audit(wasSuccessful = true, Set(nino), "Opted out"))
 
         dataEventCaptor.getValue must have(
           Symbol("auditSource")("entity-resolver"),
@@ -242,7 +262,7 @@ class ManualOptOutServiceSpec extends PlaySpec with ScalaFutures with MockitoSug
       }
 
       "audit TxSucceeded for NINO when email is present" in new AuditTestCase {
-        await(manualOptOutService.audit(wasSuccessful = true, nino, "Opted out", Some(TEST_EMAIL)))
+        await(manualOptOutService.audit(wasSuccessful = true, Set(nino), "Opted out", Some(TEST_EMAIL)))
 
         dataEventCaptor.getValue must have(
           Symbol("auditSource")("entity-resolver"),
@@ -261,8 +281,29 @@ class ManualOptOutServiceSpec extends PlaySpec with ScalaFutures with MockitoSug
         )
       }
 
+      "audit TxSucceeded for NINO and UTR when email is present" in new AuditTestCase {
+        await(manualOptOutService.audit(wasSuccessful = true, Set(nino, utr), "Opted out", Some(TEST_EMAIL)))
+
+        dataEventCaptor.getValue must have(
+          Symbol("auditSource")("entity-resolver"),
+          Symbol("auditType")("TxSucceeded"),
+          Symbol("tags")(
+            Map(
+              "transactionName" -> "Fraud Email Manual Opt-Out: Opted out"
+            )
+          ),
+          Symbol("detail")(
+            Map(
+              "nino"  -> nino.value,
+              "sautr" -> utr.value,
+              "email" -> TEST_EMAIL
+            )
+          )
+        )
+      }
+
       "audit UTR Failed if failed to opt out" in new AuditTestCase {
-        await(manualOptOutService.audit(wasSuccessful = false, utr, "No preference"))
+        await(manualOptOutService.audit(wasSuccessful = false, Set(utr), "No preference"))
 
         dataEventCaptor.getValue must have(
           Symbol("auditSource")("entity-resolver"),
@@ -281,7 +322,7 @@ class ManualOptOutServiceSpec extends PlaySpec with ScalaFutures with MockitoSug
       }
 
       "audit UTR Failed if failed to opt out when email is present" in new AuditTestCase {
-        await(manualOptOutService.audit(wasSuccessful = false, utr, "No preference", Some(TEST_EMAIL)))
+        await(manualOptOutService.audit(wasSuccessful = false, Set(utr), "No preference", Some(TEST_EMAIL)))
 
         dataEventCaptor.getValue must have(
           Symbol("auditSource")("entity-resolver"),
@@ -301,7 +342,7 @@ class ManualOptOutServiceSpec extends PlaySpec with ScalaFutures with MockitoSug
       }
 
       "audit NINO Failed if failed to opt out" in new AuditTestCase {
-        await(manualOptOutService.audit(wasSuccessful = false, nino, "No preference"))
+        await(manualOptOutService.audit(wasSuccessful = false, Set(nino), "No preference"))
 
         dataEventCaptor.getValue must have(
           Symbol("auditSource")("entity-resolver"),
@@ -320,7 +361,7 @@ class ManualOptOutServiceSpec extends PlaySpec with ScalaFutures with MockitoSug
       }
 
       "audit NINO Failed if failed to opt out when email is present" in new AuditTestCase {
-        await(manualOptOutService.audit(wasSuccessful = false, nino, "No preference", Some(TEST_EMAIL)))
+        await(manualOptOutService.audit(wasSuccessful = false, Set(nino), "No preference", Some(TEST_EMAIL)))
 
         dataEventCaptor.getValue must have(
           Symbol("auditSource")("entity-resolver"),
@@ -333,6 +374,27 @@ class ManualOptOutServiceSpec extends PlaySpec with ScalaFutures with MockitoSug
           Symbol("detail")(
             Map(
               "nino"  -> nino.value,
+              "email" -> TEST_EMAIL
+            )
+          )
+        )
+      }
+
+      "audit NINO and UTR Failed if failed to opt out when email is present" in new AuditTestCase {
+        await(manualOptOutService.audit(wasSuccessful = false, Set(nino, utr), "No preference", Some(TEST_EMAIL)))
+
+        dataEventCaptor.getValue must have(
+          Symbol("auditSource")("entity-resolver"),
+          Symbol("auditType")("TxFailed"),
+          Symbol("tags")(
+            Map(
+              "transactionName" -> "Fraud Email Manual Opt-Out: No preference"
+            )
+          ),
+          Symbol("detail")(
+            Map(
+              "nino"  -> nino.value,
+              "sautr" -> utr.value,
               "email" -> TEST_EMAIL
             )
           )

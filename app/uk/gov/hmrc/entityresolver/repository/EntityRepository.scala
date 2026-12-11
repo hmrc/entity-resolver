@@ -180,6 +180,11 @@ class EntityRepository @Inject() (
     collection.find(Filters.or(query: _*)).toFuture()
   }
 
+  def findByAll(taxIds: Set[TaxIdWithName]): Future[Seq[Entity]] = {
+    val query = taxIds.map(taxId => Filters.eq(taxId.name, taxId.value)).toSeq
+    collection.find(Filters.and(query: _*)).toFuture()
+  }
+
   def updateTaxIds(entityId: EntityId, taxIds: Set[TaxIdWithName], overrideIds: Boolean = false)(implicit
     ec: ExecutionContext
   ): Future[Boolean] = {
