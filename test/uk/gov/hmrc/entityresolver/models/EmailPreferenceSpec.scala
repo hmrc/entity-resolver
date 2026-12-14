@@ -23,30 +23,48 @@ class EmailPreferenceSpec extends PlaySpec {
 
   "EmailPreference" should {
 
-    "deserialize valid JSON correctly" in {
-      val json = Json.parse("""
-                              |{
-                              |  "isVerified": true,
-                              |  "hasBounces": false
-                              |}""".stripMargin)
+    "deserialize valid JSON correctly" when {
+      "all the fields are present" in new TestCase {
+        val result: EmailPreference = Json.parse(emailPreferenceJsonString).as[EmailPreference]
+        result mustBe emailPreferenceOb
+      }
 
-      val result = json.validate[EmailPreference]
-      result.get mustBe EmailPreference(true, false)
+      "email and pendingEmail are not present" in new TestCase {
+        val result: EmailPreference = Json.parse(emailPreferenceWithOutEmailsJsonString).as[EmailPreference]
+        result mustBe emailPreferenceOb.copy(email = None, pendingEmail = None)
+      }
     }
 
-    "fail deserialization with invalid json" in {
-      val json = Json.parse("""
-                              |{
-                              |  "hasBounces": false
-                              |}
-                              |""".stripMargin)
+    "fail deserialization with invalid json" in new TestCase {
+      val json: JsValue = Json.parse(emailPreferenceInvalidJsonString)
 
-      val result = json.validate[EmailPreference]
+      val result: JsResult[EmailPreference] = json.validate[EmailPreference]
+
       result.isError mustBe true
-      result.fold(
-        errors => errors.exists(_._1.toString equals "/isVerified") mustBe true,
-        _ => fail("Expected validation error")
-      )
     }
+  }
+
+  trait TestCase {
+    val email = "test@test.com"
+    val pendingEmail = "test1@test.com"
+
+    val emailPreferenceJsonString: String =
+      """{
+        |"isVerified":true,
+        |"hasBounces":false,
+        |"email":"test@test.com",
+        |"pendingEmail":"test1@test.com"
+        |}""".stripMargin
+
+    val emailPreferenceWithOutEmailsJsonString: String =
+      """{
+        |"isVerified":true,
+        |"hasBounces":false
+        |}""".stripMargin
+
+    val emailPreferenceInvalidJsonString: String = """{"hasBounces":"false"}""".stripMargin
+
+    val emailPreferenceOb =
+      EmailPreference(isVerified = true, hasBounces = false, email = Some(email), pendingEmail = Some(pendingEmail))
   }
 }

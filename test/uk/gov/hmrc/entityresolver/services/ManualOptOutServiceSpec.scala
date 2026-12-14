@@ -26,6 +26,7 @@ import org.scalatestplus.play.guice.GuiceOneAppPerTest
 import play.api.Application
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
+import play.api.libs.json.JsValue
 import play.api.mvc.{ Request, * }
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
@@ -35,17 +36,18 @@ import uk.gov.hmrc.entityresolver.models.{ Entity, EntityId, PreferenceStatus }
 import uk.gov.hmrc.http.*
 import uk.gov.hmrc.play.audit.http.connector.{ AuditConnector, AuditResult }
 import uk.gov.hmrc.play.audit.model.DataEvent
+import uk.gov.hmrc.entityresolver.TestData.{ TEST_EMAIL, TEST_EMAIL_OTHER }
 
 import scala.concurrent.{ ExecutionContext, Future }
 
-class ManualOptOutServiceSpec extends PlaySpec with GuiceOneAppPerTest with ScalaFutures with MockitoSugar {
+class ManualOptOutServiceSpec extends PlaySpec with ScalaFutures with MockitoSugar {
 
-  "ManualOptOutService" must {
+  "optOut" must {
     "return OK when get preferences returns opted-in for Generic and TaxCredits Unknown then opt out the user" in new TestCase {
       when(mockPreferencesConnector.getPreferencesForOptOut(entityId))
         .thenReturn(Future.successful(Some(PreferenceStatus(maybeGeneric = Some(true), maybeTaxCredits = None))))
 
-      when(mockPreferencesConnector.optOutTerms(entityId, "generic"))
+      when(mockPreferencesConnector.optOutTerms(entityId, "generic", None))
         .thenReturn(Future.successful(true))
 
       manualOptOutService.optOut(entity).futureValue mustBe Results.Ok
@@ -63,10 +65,10 @@ class ManualOptOutServiceSpec extends PlaySpec with GuiceOneAppPerTest with Scal
       when(mockPreferencesConnector.getPreferencesForOptOut(entityId))
         .thenReturn(Future.successful(Some(PreferenceStatus(maybeGeneric = Some(true), maybeTaxCredits = Some(true)))))
 
-      when(mockPreferencesConnector.optOutTerms(entityId, "generic"))
+      when(mockPreferencesConnector.optOutTerms(entityId, "generic", None))
         .thenReturn(Future.successful(true))
 
-      when(mockPreferencesConnector.optOutTerms(entityId, "taxCredits"))
+      when(mockPreferencesConnector.optOutTerms(entityId, "taxCredits", None))
         .thenReturn(Future.successful(true))
 
       manualOptOutService.optOut(entity).futureValue mustBe Results.Ok
@@ -77,7 +79,7 @@ class ManualOptOutServiceSpec extends PlaySpec with GuiceOneAppPerTest with Scal
       when(mockPreferencesConnector.getPreferencesForOptOut(entityId))
         .thenReturn(Future.successful(Some(PreferenceStatus(maybeGeneric = Some(true), maybeTaxCredits = Some(false)))))
 
-      when(mockPreferencesConnector.optOutTerms(entityId, "generic"))
+      when(mockPreferencesConnector.optOutTerms(entityId, "generic", None))
         .thenReturn(Future.successful(true))
 
       manualOptOutService.optOut(entity).futureValue mustBe Results.Ok
@@ -87,7 +89,7 @@ class ManualOptOutServiceSpec extends PlaySpec with GuiceOneAppPerTest with Scal
       when(mockPreferencesConnector.getPreferencesForOptOut(entityId))
         .thenReturn(Future.successful(Some(PreferenceStatus(maybeGeneric = Some(false), maybeTaxCredits = Some(true)))))
 
-      when(mockPreferencesConnector.optOutTerms(entityId, "taxCredits"))
+      when(mockPreferencesConnector.optOutTerms(entityId, "taxCredits", None))
         .thenReturn(Future.successful(true))
 
       manualOptOutService.optOut(entity).futureValue mustBe Results.Ok
@@ -131,79 +133,273 @@ class ManualOptOutServiceSpec extends PlaySpec with GuiceOneAppPerTest with Scal
 
     }
 
-    "audit TxSucceeded for UTR" in new AuditTestCase {
-      await(manualOptOutService.audit(wasSuccessful = true, utr, "Opted out"))
+  }
 
-      dataEventCaptor.getValue must have(
-        Symbol("auditSource")("entity-resolver"),
-        Symbol("auditType")("TxSucceeded"),
-        Symbol("tags")(
-          Map(
-            "transactionName" -> "Manual Opt-Out: Opted out"
-          )
-        ),
-        Symbol("detail")(
-          Map(
-            "sautr" -> utr.value
-          )
-        )
-      )
-    }
-    "audit TxSucceeded for NINO" in new AuditTestCase {
-      await(manualOptOutService.audit(wasSuccessful = true, nino, "Opted out"))
+  "fraudEmailOptOut" must {
+    "return OK when get preferences found for entityId and email," +
+      " returns opted-in for Generic and TaxCredits Unknown then opt out the user" in new TestCase {
+        when(mockPreferencesConnector.getPreferencesForOptOut(entityId, Some(email)))
+          .thenReturn(Future.successful(Some(PreferenceStatus(maybeGeneric = Some(true), maybeTaxCredits = None))))
 
-      dataEventCaptor.getValue must have(
-        Symbol("auditSource")("entity-resolver"),
-        Symbol("auditType")("TxSucceeded"),
-        Symbol("tags")(
-          Map(
-            "transactionName" -> "Manual Opt-Out: Opted out"
-          )
-        ),
-        Symbol("detail")(
-          Map(
-            "nino" -> nino.value
-          )
-        )
-      )
+        when(mockPreferencesConnector.optOutTerms(entityId, "generic", Some(email)))
+          .thenReturn(Future.successful(true))
+
+        val result: Future[Result] = manualOptOutService.fraudEmailOptOut(entity, email)
+        status(result) mustBe OK
+      }
+
+    "return Conflict when get preferences found for entityId and email, returns opted-out from Generic and" +
+      " TaxCredits Unknown then it should return conflicted" in new TestCase {
+        when(mockPreferencesConnector.getPreferencesForOptOut(entityId, Some(email)))
+          .thenReturn(Future.successful(Some(PreferenceStatus(maybeGeneric = Some(false), maybeTaxCredits = None))))
+
+        val result: Future[Result] = manualOptOutService.fraudEmailOptOut(entity, email)
+
+        status(result) mustBe CONFLICT
+      }
+
+    "return NOT_FOUND when get preferences returns not found for the entityId with matched email" in new TestCase {
+      when(mockPreferencesConnector.getPreferencesForOptOut(entityId, Some(email)))
+        .thenReturn(Future.successful(None))
+
+      val result: Future[Result] = manualOptOutService.fraudEmailOptOut(entity, email)
+
+      status(result) mustBe NOT_FOUND
     }
 
-    "audit UTR Failed if failed to opt out" in new AuditTestCase {
-      await(manualOptOutService.audit(wasSuccessful = false, utr, "No preference"))
+    "return NOT_FOUND when get preferences found for the entityId but with different email" in new TestCase {
+      when(mockPreferencesConnector.getPreferencesForOptOut(entityId, Some(email)))
+        .thenReturn(Future.successful(None))
 
-      dataEventCaptor.getValue must have(
-        Symbol("auditSource")("entity-resolver"),
-        Symbol("auditType")("TxFailed"),
-        Symbol("tags")(
-          Map(
-            "transactionName" -> "Manual Opt-Out: No preference"
-          )
-        ),
-        Symbol("detail")(
-          Map(
-            "sautr" -> utr.value
-          )
-        )
-      )
+      val result: Future[Result] = manualOptOutService.fraudEmailOptOut(entity, email)
+
+      status(result) mustBe NOT_FOUND
     }
 
-    "audit NINO Failed if failed to opt out" in new AuditTestCase {
-      await(manualOptOutService.audit(wasSuccessful = false, nino, "No preference"))
+    "return INTERNAL_SERVER_ERROR when error occurs while calling preferences endpoint" in new TestCase {}
 
-      dataEventCaptor.getValue must have(
-        Symbol("auditSource")("entity-resolver"),
-        Symbol("auditType")("TxFailed"),
-        Symbol("tags")(
-          Map(
-            "transactionName" -> "Manual Opt-Out: No preference"
-          )
-        ),
-        Symbol("detail")(
-          Map(
-            "nino" -> nino.value
+  }
+
+  "audit" must {
+    "log the audit details correctly" when {
+
+      "audit TxSucceeded for UTR" in new AuditTestCase {
+        await(manualOptOutService.audit(wasSuccessful = true, Set(utr), "Opted out"))
+
+        dataEventCaptor.getValue must have(
+          Symbol("auditSource")("entity-resolver"),
+          Symbol("auditType")("TxSucceeded"),
+          Symbol("tags")(
+            Map(
+              "transactionName" -> "Manual Opt-Out: Opted out"
+            )
+          ),
+          Symbol("detail")(
+            Map(
+              "sautr" -> utr.value
+            )
           )
         )
-      )
+      }
+
+      "audit TxSucceeded for with NINO and UTR" in new AuditTestCase {
+        await(manualOptOutService.audit(wasSuccessful = true, Set(nino, utr), "Opted out"))
+
+        dataEventCaptor.getValue must have(
+          Symbol("auditSource")("entity-resolver"),
+          Symbol("auditType")("TxSucceeded"),
+          Symbol("tags")(
+            Map(
+              "transactionName" -> "Manual Opt-Out: Opted out"
+            )
+          ),
+          Symbol("detail")(
+            Map(
+              "nino"  -> nino.value,
+              "sautr" -> utr.value
+            )
+          )
+        )
+      }
+
+      "audit TxSucceeded for UTR when email is present" in new AuditTestCase {
+        await(manualOptOutService.audit(wasSuccessful = true, Set(utr), "Opted out", Some(TEST_EMAIL)))
+
+        dataEventCaptor.getValue must have(
+          Symbol("auditSource")("entity-resolver"),
+          Symbol("auditType")("TxSucceeded"),
+          Symbol("tags")(
+            Map(
+              "transactionName" -> "Fraud Email Manual Opt-Out: Opted out"
+            )
+          ),
+          Symbol("detail")(
+            Map(
+              "sautr" -> utr.value,
+              "email" -> TEST_EMAIL
+            )
+          )
+        )
+      }
+
+      "audit TxSucceeded for NINO" in new AuditTestCase {
+        await(manualOptOutService.audit(wasSuccessful = true, Set(nino), "Opted out"))
+
+        dataEventCaptor.getValue must have(
+          Symbol("auditSource")("entity-resolver"),
+          Symbol("auditType")("TxSucceeded"),
+          Symbol("tags")(
+            Map(
+              "transactionName" -> "Manual Opt-Out: Opted out"
+            )
+          ),
+          Symbol("detail")(
+            Map(
+              "nino" -> nino.value
+            )
+          )
+        )
+      }
+
+      "audit TxSucceeded for NINO when email is present" in new AuditTestCase {
+        await(manualOptOutService.audit(wasSuccessful = true, Set(nino), "Opted out", Some(TEST_EMAIL)))
+
+        dataEventCaptor.getValue must have(
+          Symbol("auditSource")("entity-resolver"),
+          Symbol("auditType")("TxSucceeded"),
+          Symbol("tags")(
+            Map(
+              "transactionName" -> "Fraud Email Manual Opt-Out: Opted out"
+            )
+          ),
+          Symbol("detail")(
+            Map(
+              "nino"  -> nino.value,
+              "email" -> TEST_EMAIL
+            )
+          )
+        )
+      }
+
+      "audit TxSucceeded for NINO and UTR when email is present" in new AuditTestCase {
+        await(manualOptOutService.audit(wasSuccessful = true, Set(nino, utr), "Opted out", Some(TEST_EMAIL)))
+
+        dataEventCaptor.getValue must have(
+          Symbol("auditSource")("entity-resolver"),
+          Symbol("auditType")("TxSucceeded"),
+          Symbol("tags")(
+            Map(
+              "transactionName" -> "Fraud Email Manual Opt-Out: Opted out"
+            )
+          ),
+          Symbol("detail")(
+            Map(
+              "nino"  -> nino.value,
+              "sautr" -> utr.value,
+              "email" -> TEST_EMAIL
+            )
+          )
+        )
+      }
+
+      "audit UTR Failed if failed to opt out" in new AuditTestCase {
+        await(manualOptOutService.audit(wasSuccessful = false, Set(utr), "No preference"))
+
+        dataEventCaptor.getValue must have(
+          Symbol("auditSource")("entity-resolver"),
+          Symbol("auditType")("TxFailed"),
+          Symbol("tags")(
+            Map(
+              "transactionName" -> "Manual Opt-Out: No preference"
+            )
+          ),
+          Symbol("detail")(
+            Map(
+              "sautr" -> utr.value
+            )
+          )
+        )
+      }
+
+      "audit UTR Failed if failed to opt out when email is present" in new AuditTestCase {
+        await(manualOptOutService.audit(wasSuccessful = false, Set(utr), "No preference", Some(TEST_EMAIL)))
+
+        dataEventCaptor.getValue must have(
+          Symbol("auditSource")("entity-resolver"),
+          Symbol("auditType")("TxFailed"),
+          Symbol("tags")(
+            Map(
+              "transactionName" -> "Fraud Email Manual Opt-Out: No preference"
+            )
+          ),
+          Symbol("detail")(
+            Map(
+              "sautr" -> utr.value,
+              "email" -> TEST_EMAIL
+            )
+          )
+        )
+      }
+
+      "audit NINO Failed if failed to opt out" in new AuditTestCase {
+        await(manualOptOutService.audit(wasSuccessful = false, Set(nino), "No preference"))
+
+        dataEventCaptor.getValue must have(
+          Symbol("auditSource")("entity-resolver"),
+          Symbol("auditType")("TxFailed"),
+          Symbol("tags")(
+            Map(
+              "transactionName" -> "Manual Opt-Out: No preference"
+            )
+          ),
+          Symbol("detail")(
+            Map(
+              "nino" -> nino.value
+            )
+          )
+        )
+      }
+
+      "audit NINO Failed if failed to opt out when email is present" in new AuditTestCase {
+        await(manualOptOutService.audit(wasSuccessful = false, Set(nino), "No preference", Some(TEST_EMAIL)))
+
+        dataEventCaptor.getValue must have(
+          Symbol("auditSource")("entity-resolver"),
+          Symbol("auditType")("TxFailed"),
+          Symbol("tags")(
+            Map(
+              "transactionName" -> "Fraud Email Manual Opt-Out: No preference"
+            )
+          ),
+          Symbol("detail")(
+            Map(
+              "nino"  -> nino.value,
+              "email" -> TEST_EMAIL
+            )
+          )
+        )
+      }
+
+      "audit NINO and UTR Failed if failed to opt out when email is present" in new AuditTestCase {
+        await(manualOptOutService.audit(wasSuccessful = false, Set(nino, utr), "No preference", Some(TEST_EMAIL)))
+
+        dataEventCaptor.getValue must have(
+          Symbol("auditSource")("entity-resolver"),
+          Symbol("auditType")("TxFailed"),
+          Symbol("tags")(
+            Map(
+              "transactionName" -> "Fraud Email Manual Opt-Out: No preference"
+            )
+          ),
+          Symbol("detail")(
+            Map(
+              "nino"  -> nino.value,
+              "sautr" -> utr.value,
+              "email" -> TEST_EMAIL
+            )
+          )
+        )
+      }
     }
   }
 
@@ -214,6 +410,8 @@ class ManualOptOutServiceSpec extends PlaySpec with GuiceOneAppPerTest with Scal
   }
 
   trait TestCase {
+    val email = "test@test.com"
+
     val entityId = EntityId("1234")
     val utr: SaUtr = SaUtr("5678")
     val nino = Nino("CE043355D")
@@ -222,17 +420,17 @@ class ManualOptOutServiceSpec extends PlaySpec with GuiceOneAppPerTest with Scal
     implicit val hc: HeaderCarrier = HeaderCarrier()
     implicit val request: Request[AnyContent] = FakeRequest()
 
-    val manualOptOutService: ManualOptOutService = app.injector.instanceOf[ManualOptOutService]
-    val mockPreferencesConnector: PreferencesConnector = app.injector.instanceOf[PreferencesConnector]
-    val mockAuditConnector: AuditConnector = app.injector.instanceOf[AuditConnector]
-  }
+    val mockPreferencesConnector: PreferencesConnector = mock[PreferencesConnector]
+    val mockAuditConnector: AuditConnector = mock[AuditConnector]
 
-  override def fakeApplication(): Application =
-    new GuiceApplicationBuilder()
-      .overrides(bind[PreferencesConnector].toInstance(mock[PreferencesConnector]))
-      .overrides(bind[AuditConnector].toInstance(mock[AuditConnector]))
+    val application: Application = new GuiceApplicationBuilder()
+      .overrides(bind[PreferencesConnector].toInstance(mockPreferencesConnector))
+      .overrides(bind[AuditConnector].toInstance(mockAuditConnector))
       .configure("appName" -> "entity-resolver")
       .configure("metrics.enabled" -> "false")
       .build()
+
+    val manualOptOutService: ManualOptOutService = application.injector.instanceOf[ManualOptOutService]
+  }
 
 }

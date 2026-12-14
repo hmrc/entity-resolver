@@ -163,6 +163,54 @@ class EntityRepositorySpec
     }
   }
 
+  "findByAll" should {
+    "return empty list if no matches with the given tax ids" in new TestCase {
+      repository.findByAll(Set(Generate.utr)).futureValue mustBe empty
+      repository.findByAll(Set(Generate.nino)).futureValue mustBe empty
+    }
+
+    "return empty list if no matches with the given tax ids" when {
+      "record with nino is present but not with utr" in new TestCase {
+        private val nino = Generate.nino
+        private val entity: Entity = Entity(EntityId.generate(), nino)
+
+        repository.confirm(entity).futureValue.id mustBe entity.id
+        repository.findByAll(Set(nino, Generate.utr)).futureValue mustBe empty
+      }
+
+      "record with utr is present but not with nino" in new TestCase {
+        private val utr = Generate.utr
+        private val entity: Entity = Entity(EntityId.generate(), utr)
+
+        repository.confirm(entity).futureValue.id mustBe entity.id
+
+        repository.findByAll(Set(Generate.nino, utr)).futureValue mustBe empty
+      }
+    }
+
+    "find a record when record is present with both nino and utr" in new TestCase {
+      private val utr = Generate.utr
+      private val nino = Generate.nino
+      private val entity = Entity(EntityId.generate(), utr, nino)
+
+      repository.confirm(entity).futureValue.id mustBe entity.id
+
+      repository.findByAll(Set(nino, utr)).futureValue mustBe Some(entity)
+    }
+
+    "find a record having all of the given tax ids" in new TestCase {
+      private val utr = Generate.utr
+      private val nino = Generate.nino
+      private val ctutr = Generate.ctUtr
+
+      private val entity = Entity(EntityId.generate(), utr, nino, ctutr)
+
+      repository.confirm(entity).futureValue.id mustBe entity.id
+
+      repository.findByAll(Set(utr, nino, ctutr)).futureValue mustBe Some(entity)
+    }
+  }
+
   "updateTaxIds" should {
 
     "return false if tax ids empty" in new TestCase {

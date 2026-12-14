@@ -112,21 +112,15 @@ class PreferencesConnector @Inject() (
       }
 
   def getPreferencesForOptOut(
-    entityId: EntityId
+    entityId: EntityId,
+    email: Option[String] = None
   )(implicit headerCarrier: HeaderCarrier): Future[Option[PreferenceStatus]] =
     http
       .get(url(s"/preferences/${entityId.value}"))
       .execute[HttpResponse]
       .map { result =>
         result.status match {
-          case Status.OK =>
-            val generic = (result.json \ "termsAndConditions" \ "generic" \ "accepted")
-              .asOpt[Boolean]
-
-            val taxCredits = (result.json \ "termsAndConditions" \ "taxCredits" \ "accepted")
-              .asOpt[Boolean]
-
-            Some(PreferenceStatus(generic, taxCredits))
+          case Status.OK => readPrefResponseAndPopulatePrefStatus(result, email)
 
           case _ =>
             logger.error(
@@ -137,14 +131,40 @@ class PreferencesConnector @Inject() (
         }
       }
 
-  def optOutTerms(entityId: EntityId, terms: String)(implicit
+  private def readPrefResponseAndPopulatePrefStatus(result: HttpResponse, email: Option[String] = None) = {
+    val emptyString = ""
+    val generic = (result.json \ "termsAndConditions" \ "generic" \ "accepted")
+      .asOpt[Boolean]
+
+    val taxCredits = (result.json \ "termsAndConditions" \ "taxCredits" \ "accepted")
+      .asOpt[Boolean]
+
+    if (email.isDefined) {
+      // for fraud email bulk optout
+      val emailPref: Option[EmailPreference] = (result.json \ "email").asOpt[EmailPreference]
+      val emailFromResponse: String = emailPref.flatMap(_.email).getOrElse(emptyString)
+      val pendingEmailFromResponse: String = emailPref.flatMap(_.pendingEmail).getOrElse(emptyString)
+
+      if (email.exists(emailId => emailId == emailFromResponse || emailId == pendingEmailFromResponse)) {
+        Some(PreferenceStatus(generic, taxCredits))
+      } else {
+        None
+      }
+    } else {
+      Some(PreferenceStatus(generic, taxCredits))
+    }
+  }
+
+  def optOutTerms(entityId: EntityId, terms: String, fraudEmail: Option[String] = None)(implicit
     headerCarrier: HeaderCarrier
   ): Future[Boolean] = {
     val body = Json.parse(s"""{"$terms":{"accepted":false, "manualOptOut":true}}""")
+    val bodyForFraudEmailOptOut = Json.parse(s"""{"$terms":{"accepted":false, "fraudEmailManualOptOut":true}}""")
+
     val updateUrl = s"/preferences-admin/optout/${entityId.value}"
     http
       .post(url(updateUrl))
-      .withBody(body)
+      .withBody(if (fraudEmail.isDefined) bodyForFraudEmailOptOut else body)
       .execute[Result](httpResultReads, ec)
       .map { result =>
         result.header.status match {

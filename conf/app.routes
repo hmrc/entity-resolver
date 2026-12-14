@@ -14,6 +14,7 @@ POST       /preferences/process-itsa                                            
 GET        /preferences/checkAndDelete/:entityId/:identifier                      uk.gov.hmrc.entityresolver.controllers.PreferencesController.checkAndDelete(entityId: uk.gov.hmrc.entityresolver.models.EntityId, identifier: String)
 
 POST       /entity-resolver-admin/manual-opt-out/:regime/:id                      uk.gov.hmrc.entityresolver.controllers.ManualOptOutController.manualOptOut(regime: String, id: String)
+POST       /entity-resolver-admin/fraud-email-manual-opt-out                      uk.gov.hmrc.entityresolver.controllers.ManualOptOutController.fraudEmailManualOptOut()
 
 GET        /*path                                                                 uk.gov.hmrc.entityresolver.controllers.PathForwardingController.doGet(path)
 POST       /*path                                                                 uk.gov.hmrc.entityresolver.controllers.PathForwardingController.doPost(path)
