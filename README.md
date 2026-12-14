@@ -389,7 +389,7 @@ Request for this endpoint contains a valid nino, a valid sautr and a valid email
 
 Responds with status:
 
-* `200` if the entity is found for either nino or sautr with matching email address, the user is opted out
+* `200` if the entity is found for both nino and sautr with matching email address, the user is opted out
 * `404` if the preference is not found for both nino or utr with matching email address
 * `409` if the entity is found for either nino or sautr with matching email address and is already opted out
 * `412` if the entity for both nino or sautr is not found
