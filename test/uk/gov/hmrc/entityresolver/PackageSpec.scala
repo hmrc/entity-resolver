@@ -16,6 +16,13 @@
 
 package uk.gov.hmrc.entityresolver
 
+import java.time.Instant
+
 class PackageSpec extends SpecBase {
 
+  "instantNow" should {
+    "return an instance of Instant" in {
+      instantNow() shouldBe a[Instant]
+    }
+  }
 }

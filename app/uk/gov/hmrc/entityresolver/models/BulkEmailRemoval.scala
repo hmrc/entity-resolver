@@ -17,12 +17,12 @@
 package uk.gov.hmrc.entityresolver.models
 
 import org.mongodb.scala.bson.ObjectId
-import play.api.libs.json.{Format, JsError, JsResult, JsString, JsSuccess, Reads, Writes}
+import play.api.libs.json.{ Format, JsError, JsResult, JsString, JsSuccess, Reads, Writes }
 import uk.gov.hmrc.entityresolver.instantNow
 
 import java.time.Instant
 
-enum EmailRemovalStatus (val value:String) {
+enum EmailRemovalStatus(val value: String) {
   case NotStarted extends EmailRemovalStatus("NOT_STARTED")
   case InProgress extends EmailRemovalStatus("IN_PROGRESS")
   case Success extends EmailRemovalStatus("SUCCESS")
@@ -30,27 +30,29 @@ enum EmailRemovalStatus (val value:String) {
 }
 
 object EmailRemovalStatus {
-  def fromString(status:String): Option[EmailRemovalStatus] = values.find(_.value == status)
+  def fromString(status: String): Option[EmailRemovalStatus] = values.find(_.value == status)
 
-  given Format[EmailRemovalStatus] = Format(
+  implicit val emailRemovalStatusFormat: Format[EmailRemovalStatus] = Format(
     Reads {
       case JsString(status) =>
-        values.find(_.toString == status)
-          .fold[JsResult[EmailRemovalStatus]](JsError(s"Unknown emailRemoval status: $status"))(JsSuccess[EmailRemovalStatus](_))
+        fromString(status).fold[JsResult[EmailRemovalStatus]](JsError(s"Unknown emailRemoval status: $status"))(
+          JsSuccess[EmailRemovalStatus](_)
+        )
       case _ => JsError("Invalid input, String expected")
     },
-    Writes(status => JsString(status.toString))
+    Writes(status => JsString(status.value))
   )
 }
 
-case class BulkEmailRemoval(_id: ObjectId,
-                            nino: String,
-                            sautr:String,
-                            emailId:String,
-                            status:EmailRemovalStatus,
-                            reason:Option[String] = None,
-                            uploadedUerId:String,
-                            uploadedSessionId:Option[String] = None,
-                            dateUploaded:Instant = instantNow(),
-                            fileName:Option[String] = None
-                           )
+case class BulkEmailRemoval(
+  _id: ObjectId,
+  nino: String,
+  sautr: String,
+  emailId: String,
+  status: EmailRemovalStatus,
+  reason: Option[String] = None,
+  uploadedUerId: String,
+  uploadedSessionId: Option[String] = None,
+  dateUploaded: Instant = instantNow(),
+  fileName: Option[String] = None
+)

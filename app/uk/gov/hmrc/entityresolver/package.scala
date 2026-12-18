@@ -16,11 +16,11 @@
 
 package uk.gov.hmrc
 
-import java.time.{Clock, Instant, ZoneId}
+import java.time.{ Clock, Instant, ZoneId }
 import java.time.temporal.ChronoUnit
 
 package object entityresolver {
-  val zone = "UTC"
+  private val zone = "UTC"
   val zoneId: ZoneId = ZoneId.of(zone)
 
   private var clock: Clock = Clock.system(ZoneId.of(zone))
