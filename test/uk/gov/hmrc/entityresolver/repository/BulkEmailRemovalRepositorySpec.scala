@@ -1,5 +1,5 @@
 /*
- * Copyright 2023 HM Revenue & Customs
+ * Copyright 2026 HM Revenue & Customs
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,12 +19,12 @@ package uk.gov.hmrc.entityresolver.repository
 import com.mongodb.client.model.Filters
 import org.mongodb.scala.bson.ObjectId
 import org.scalatest.BeforeAndAfterEach
-import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}
+import org.scalatest.concurrent.{ IntegrationPatience, ScalaFutures }
 import org.scalatestplus.mockito.MockitoSugar
 import org.scalatestplus.play.PlaySpec
 import org.scalatestplus.play.guice.GuiceOneAppPerTest
 import uk.gov.hmrc.mongo.test.MongoSupport
-import org.mongodb.scala.{ObservableFuture, SingleObservableFuture}
+import org.mongodb.scala.{ ObservableFuture, SingleObservableFuture }
 import play.api.Application
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
@@ -32,7 +32,7 @@ import uk.gov.hmrc.entityresolver.connectors.PreferencesConnector
 import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.play.audit.http.connector.AuditConnector
 import uk.gov.hmrc.entityresolver.models.BulkEmailRemoval
-import uk.gov.hmrc.entityresolver.models.EmailRemovalStatus.{InProgress, NotStarted}
+import uk.gov.hmrc.entityresolver.models.EmailRemovalStatus.{ InProgress, NotStarted }
 
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
@@ -40,8 +40,9 @@ import java.time.Instant
 import utils.TestData.*
 import play.api.test.Helpers.*
 
-class BulkEmailRemovalRepositorySpec extends PlaySpec with GuiceOneAppPerTest with MongoSupport with ScalaFutures with IntegrationPatience
-  with MockitoSugar with BeforeAndAfterEach {
+class BulkEmailRemovalRepositorySpec
+    extends PlaySpec with GuiceOneAppPerTest with MongoSupport with ScalaFutures with IntegrationPatience
+    with MockitoSugar with BeforeAndAfterEach {
 
   spec =>
 
@@ -58,10 +59,9 @@ class BulkEmailRemovalRepositorySpec extends PlaySpec with GuiceOneAppPerTest wi
       val result1: Option[BulkEmailRemoval] = await(repository.findBy(bulkEmailRemovalRecord))
       val result2: Option[BulkEmailRemoval] = await(repository.findBy(bulkEmailRemovalRecord1))
 
-      result1.map {
-        emailRecord =>
-          emailRecord.nino mustBe TEST_NINO_STRING
-          emailRecord.sautr mustBe TEST_SAUTR_STRING
+      result1.map { emailRecord =>
+        emailRecord.nino mustBe TEST_NINO_STRING
+        emailRecord.sautr mustBe TEST_SAUTR_STRING
       }
 
       result2 mustBe empty
@@ -93,26 +93,26 @@ class BulkEmailRemovalRepositorySpec extends PlaySpec with GuiceOneAppPerTest wi
 
       val updatedRecord: Option[BulkEmailRemoval] = await(repository.findBy(bulkEmailRemovalRecord))
 
-      updatedRecord.map {
-        record => record.status mustBe InProgress
+      updatedRecord.map { record =>
+        record.status mustBe InProgress
       }
     }
 
     "return false if matching record is not found" in new TestCase {
       val insertResult: Boolean = await(repository.insertOne(bulkEmailRemovalRecord))
 
-      val updateResult: Boolean = await(repository.updateRecordStatus(bulkEmailRemovalRecord.copy(emailId = "unknown@test.com"), InProgress))
+      val updateResult: Boolean =
+        await(repository.updateRecordStatus(bulkEmailRemovalRecord.copy(emailId = "unknown@test.com"), InProgress))
 
       updateResult mustBe false
 
       val updatedRecord: Option[BulkEmailRemoval] = await(repository.findBy(bulkEmailRemovalRecord))
 
-      updatedRecord.map {
-        record => record.status mustBe NotStarted
+      updatedRecord.map { record =>
+        record.status mustBe NotStarted
       }
     }
   }
-
 
   override def beforeEach(): Unit =
     mongoComponent.database.getCollection("bulkEmail").deleteMany(Filters.empty()).toFuture().futureValue
@@ -131,22 +131,26 @@ class BulkEmailRemovalRepositorySpec extends PlaySpec with GuiceOneAppPerTest wi
     implicit val hc: HeaderCarrier = HeaderCarrier()
 
     val bulkEmailRemovalRecord =
-      BulkEmailRemoval(_id = new ObjectId(),
+      BulkEmailRemoval(
+        _id = new ObjectId(),
         nino = TEST_NINO_STRING,
         sautr = TEST_SAUTR_STRING,
         emailId = TEST_EMAIL,
         status = NotStarted,
         uploadedUerId = "test1@test.com",
-        dateUploaded = Instant.now())
+        dateUploaded = Instant.now()
+      )
 
     val bulkEmailRemovalRecord1 =
-      BulkEmailRemoval(_id = new ObjectId(),
+      BulkEmailRemoval(
+        _id = new ObjectId(),
         nino = TEST_NINO_STRING_1,
         sautr = TEST_SAUTR_STRING,
         emailId = TEST_EMAIL,
         status = NotStarted,
         uploadedUerId = "test1@test.com",
-        dateUploaded = Instant.now())
+        dateUploaded = Instant.now()
+      )
 
     val repository: BulkEmailRemovalRepository = app.injector.instanceOf[BulkEmailRemovalRepository]
     repository.collection.deleteMany(Filters.empty()).toFuture().futureValue
