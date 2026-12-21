@@ -28,9 +28,7 @@ import org.mongodb.scala.{ ObservableFuture, SingleObservableFuture }
 import play.api.Application
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
-import uk.gov.hmrc.entityresolver.connectors.PreferencesConnector
 import uk.gov.hmrc.http.HeaderCarrier
-import uk.gov.hmrc.play.audit.http.connector.AuditConnector
 import uk.gov.hmrc.entityresolver.models.BulkEmailRemoval
 import uk.gov.hmrc.entityresolver.models.EmailRemovalStatus.{ InProgress, NotStarted }
 
@@ -122,8 +120,6 @@ class BulkEmailRemovalRepositorySpec
 
   override def fakeApplication(): Application =
     new GuiceApplicationBuilder()
-      .overrides(bind[PreferencesConnector].toInstance(mock[PreferencesConnector]))
-      .overrides(bind[AuditConnector].toInstance(mock[AuditConnector]))
       .configure("appName" -> "test-app", "metrics.enabled" -> "false")
       .build()
 
