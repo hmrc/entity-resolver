@@ -27,6 +27,7 @@ object TestData {
 
   val TEST_FAILURE_COUNT = 0
 
+  val TEST_EMAIL = "test@test.com"
   val TEST_ID = "someId"
   val TEST_FORM_TYPE = "test_form"
   val TEST_IDENTITY_ID_VALUE = "test_identity"
@@ -36,7 +37,9 @@ object TestData {
   val TEST_ITEM_STRING = "some item"
 
   val TEST_NINO_STRING = "SJ123456A"
+  val TEST_NINO_STRING_1 = "AA270801A"
   val TEST_NINO: Nino = Nino(TEST_NINO_STRING)
+  val TEST_SAUTR_STRING = "9876543210"
 
   val TEST_INSTANT: Instant = Instant.parse("2022-06-06T08:24:30.350Z")
 }

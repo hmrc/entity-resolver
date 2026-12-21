@@ -17,8 +17,9 @@
 package uk.gov.hmrc.entityresolver.models
 
 import org.mongodb.scala.bson.ObjectId
-import play.api.libs.json.{ Format, JsError, JsResult, JsString, JsSuccess, Reads, Writes }
+import play.api.libs.json.{ Format, JsError, JsResult, JsString, JsSuccess, Json, OFormat, Reads, Writes }
 import uk.gov.hmrc.entityresolver.instantNow
+import uk.gov.hmrc.mongo.play.json.formats.MongoFormats
 
 import java.time.Instant
 
@@ -56,3 +57,8 @@ case class BulkEmailRemoval(
   dateUploaded: Instant = instantNow(),
   fileName: Option[String] = None
 )
+
+object BulkEmailRemoval {
+  implicit val objectIdFormat: Format[ObjectId] = MongoFormats.objectIdFormat
+  implicit val bulkEmailRemovalFormat: OFormat[BulkEmailRemoval] = Json.format[BulkEmailRemoval]
+}
