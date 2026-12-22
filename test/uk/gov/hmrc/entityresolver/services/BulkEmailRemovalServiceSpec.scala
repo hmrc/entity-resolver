@@ -26,21 +26,22 @@ import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.Json
 import play.api.mvc.Result
-import uk.gov.hmrc.entityresolver.models.{BulkEmailRemoval, FraudEmailPayload, FraudEmailPayloadStatus}
+import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, FraudEmailPayload, FraudEmailPayloadStatus }
 import uk.gov.hmrc.entityresolver.repository.BulkEmailRemovalRepository
 import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.mongo.test.MongoSupport
 import uk.gov.hmrc.play.audit.http.connector.AuditConnector
-import utils.TestData.{TEST_EMAIL, TEST_NINO_STRING, TEST_SAUTR_STRING}
+import utils.TestData.{ TEST_EMAIL, TEST_NINO_STRING, TEST_SAUTR_STRING }
 import play.api.test.Helpers.*
 import uk.gov.hmrc.entityresolver.models.EmailRemovalStatus.InProgress
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
 
 import java.time.Instant
-import scala.concurrent.{ExecutionContext, Future}
+import scala.concurrent.{ ExecutionContext, Future }
 
-class BulkEmailRemovalServiceSpec extends PlaySpec with GuiceOneAppPerSuite with MockitoSugar with ScalaFutures with MongoSupport{
+class BulkEmailRemovalServiceSpec
+    extends PlaySpec with GuiceOneAppPerSuite with MockitoSugar with ScalaFutures with MongoSupport {
   spec =>
 
   "findEmailRecordByTaxIdsAndEmail" should {
@@ -62,7 +63,7 @@ class BulkEmailRemovalServiceSpec extends PlaySpec with GuiceOneAppPerSuite with
     }
 
     "return INTERNAL_SERVER_ERROR when error occurs" in new TestCase {
-      when(mockRepository.findBy(any)(any)).thenReturn(Future.failed(new RuntimeException("error occurred")))
+      when(mockRepository.findBy(any)(any)).thenReturn(Future.failed(RuntimeException("error occurred")))
 
       val result: Future[Result] = service.findEmailRecordByTaxIdsAndEmail(fraudEmailPayload)
 
@@ -80,7 +81,7 @@ class BulkEmailRemovalServiceSpec extends PlaySpec with GuiceOneAppPerSuite with
     }
 
     "return INTERNAL_SERVER_ERROR when server error occurs while creating the record" in new TestCase {
-      when(mockRepository.insertOne(any)(any)).thenReturn(Future.failed(new RuntimeException("error occured")))
+      when(mockRepository.insertOne(any)(any)).thenReturn(Future.failed(RuntimeException("error occurred")))
 
       val result: Future[Result] = service.createEmailRecord(bulkEmailRemoval)
 
@@ -106,7 +107,8 @@ class BulkEmailRemovalServiceSpec extends PlaySpec with GuiceOneAppPerSuite with
     }
 
     "return INTERNAL_SERVER_ERROR when error occurs while updating the record" in new TestCase {
-      when(mockRepository.updateRecordStatus(any)(any)).thenReturn(Future.failed(throw RuntimeException("error occurred")))
+      when(mockRepository.updateRecordStatus(any)(any))
+        .thenReturn(Future.failed(RuntimeException("error occurred")))
 
       val result: Future[Result] = service.updateEmailRecordStatus(fraudEmailPayloadStatus)
 
@@ -122,13 +124,14 @@ class BulkEmailRemovalServiceSpec extends PlaySpec with GuiceOneAppPerSuite with
     val fraudEmailPayloadStatus = FraudEmailPayloadStatus(InProgress, fraudEmailPayload)
 
     val bulkEmailRemoval =
-      BulkEmailRemoval(_id = new ObjectId(),
+      BulkEmailRemoval(
+        _id = new ObjectId(),
         nino = TEST_NINO_STRING,
         sautr = TEST_SAUTR_STRING,
         emailId = TEST_EMAIL,
         status = InProgress,
         uploadedUerId = TEST_EMAIL,
-        dateUploaded = Instant.now(),
+        dateUploaded = Instant.now()
       )
 
     val mockRepository: BulkEmailRemovalRepository = mock[BulkEmailRemovalRepository]
