@@ -16,8 +16,17 @@
 
 package uk.gov.hmrc.entityresolver
 
+import uk.gov.hmrc.domain.{ Nino, SaUtr }
+import utils.Generate
+
 object TestData {
 
   val TEST_EMAIL = "test@test.com"
   val TEST_EMAIL_OTHER = "other@test.com"
+
+  val TEST_NINO_STRING = "AB112233A"
+  val TEST_NINO: Nino = Nino(TEST_NINO_STRING)
+
+  val TEST_UTR_STRING = "9876543210"
+  val TEST_UTR: SaUtr = SaUtr(TEST_UTR_STRING)
 }

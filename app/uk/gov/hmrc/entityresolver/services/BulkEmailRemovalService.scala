@@ -52,22 +52,28 @@ class BulkEmailRemovalService @Inject() (
       }
 
   def createEmailRecord(emailRecord: BulkEmailRemoval): Future[Results.Status] =
-    repository.insertOne(emailRecord).map {
-      case true =>
-        auditConnector.sendEvent(
-          DataEvent(
-            appName,
-            auditType = Succeeded,
-            tags = Map("transactionName" -> "Fraud email record creation"),
-            detail = Map("nino" -> emailRecord.nino, "sautr" -> emailRecord.sautr, "email" -> emailRecord.emailId)
+    repository
+      .insertOne(emailRecord)
+      .map {
+        case true =>
+          auditConnector.sendEvent(
+            DataEvent(
+              appName,
+              auditType = Succeeded,
+              tags = Map("transactionName" -> "Fraud email record creation"),
+              detail = Map("nino" -> emailRecord.nino, "sautr" -> emailRecord.sautr, "email" -> emailRecord.emailId)
+            )
           )
-        )
 
-        Ok
-      case _ =>
-        logger.error(s"Error occurred while creating the record for ${emailRecord.emailId}")
+          Ok
+        case _ =>
+          logger.error(s"Error occurred while creating the record for ${emailRecord.emailId}")
+          InternalServerError
+      }
+      .recover { case ex: Exception =>
+        logger.error(s"Error occurred while retrieving the record for ${emailRecord.emailId}")
         InternalServerError
-    }
+      }
 
   def updateEmailRecordStatus(emailRecordWithStatus: FraudEmailPayloadStatus): Future[Results.Status] =
     repository
