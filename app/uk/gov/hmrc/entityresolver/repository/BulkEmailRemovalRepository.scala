@@ -19,7 +19,7 @@ package uk.gov.hmrc.entityresolver.repository
 import com.mongodb.client.model.Filters
 import org.mongodb.scala.model.{ IndexModel, IndexOptions, Indexes, UpdateOptions, Updates }
 import play.api.Logger
-import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, EmailRemovalStatus }
+import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, EmailRemovalStatus, FraudEmailPayload }
 import uk.gov.hmrc.mongo.MongoComponent
 import uk.gov.hmrc.mongo.play.json.PlayMongoRepository
 import com.mongodb.client.model.Filters
@@ -44,11 +44,11 @@ class BulkEmailRemovalRepository @Inject() (mongoComponent: MongoComponent)(impl
 
   private val logger = Logger(getClass.getName)
 
-  def findBy(emailRecord: BulkEmailRemoval)(implicit ec: ExecutionContext): Future[Option[BulkEmailRemoval]] = {
+  def findBy(emailRecord: FraudEmailPayload)(implicit ec: ExecutionContext): Future[Option[BulkEmailRemoval]] = {
     val filters = Filters.and(
       Filters.eq("nino", emailRecord.nino),
       Filters.eq("sautr", emailRecord.sautr),
-      Filters.eq("emailId", emailRecord.emailId)
+      Filters.eq("emailId", emailRecord.email)
     )
 
     collection.find(filters).first().toFuture().map(Option(_))
@@ -60,13 +60,13 @@ class BulkEmailRemovalRepository @Inject() (mongoComponent: MongoComponent)(impl
       true
     }
 
-  def updateRecordStatus(emailRecord: BulkEmailRemoval, status: EmailRemovalStatus)(implicit
+  def updateRecordStatus(emailRecord: FraudEmailPayload, status: EmailRemovalStatus)(implicit
     ec: ExecutionContext
   ): Future[Boolean] = {
     val filters = Filters.and(
       Filters.eq("nino", emailRecord.nino),
       Filters.eq("sautr", emailRecord.sautr),
-      Filters.eq("emailId", emailRecord.emailId)
+      Filters.eq("emailId", emailRecord.email)
     )
 
     val updates: Bson = Updates.set("status", status.value)

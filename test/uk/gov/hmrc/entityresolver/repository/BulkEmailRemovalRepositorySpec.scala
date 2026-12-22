@@ -29,7 +29,7 @@ import play.api.Application
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import uk.gov.hmrc.http.HeaderCarrier
-import uk.gov.hmrc.entityresolver.models.BulkEmailRemoval
+import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, FraudEmailPayload }
 import uk.gov.hmrc.entityresolver.models.EmailRemovalStatus.{ InProgress, NotStarted }
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -54,8 +54,8 @@ class BulkEmailRemovalRepositorySpec
     "find a record when it is present in the collection" in new TestCase {
       val insertResult: Boolean = await(repository.insertOne(bulkEmailRemovalRecord))
 
-      val result1: Option[BulkEmailRemoval] = await(repository.findBy(bulkEmailRemovalRecord))
-      val result2: Option[BulkEmailRemoval] = await(repository.findBy(bulkEmailRemovalRecord1))
+      val result1: Option[BulkEmailRemoval] = await(repository.findBy(fraudEmailRecord))
+      val result2: Option[BulkEmailRemoval] = await(repository.findBy(fraudEmailRecord1))
 
       result1.map { emailRecord =>
         emailRecord.nino mustBe TEST_NINO_STRING
@@ -68,7 +68,7 @@ class BulkEmailRemovalRepositorySpec
     "return None when there is no matching record found" in new TestCase {
       val insertResult: Boolean = await(repository.insertOne(bulkEmailRemovalRecord))
 
-      val result: Option[BulkEmailRemoval] = await(repository.findBy(bulkEmailRemovalRecord1))
+      val result: Option[BulkEmailRemoval] = await(repository.findBy(fraudEmailRecord1))
       result mustBe empty
     }
   }
@@ -85,11 +85,11 @@ class BulkEmailRemovalRepositorySpec
     "return true after record is successfully updated" in new TestCase {
       val insertResult: Boolean = await(repository.insertOne(bulkEmailRemovalRecord))
 
-      val updateResult: Boolean = await(repository.updateRecordStatus(bulkEmailRemovalRecord, InProgress))
+      val updateResult: Boolean = await(repository.updateRecordStatus(fraudEmailRecord, InProgress))
 
       updateResult mustBe true
 
-      val updatedRecord: Option[BulkEmailRemoval] = await(repository.findBy(bulkEmailRemovalRecord))
+      val updatedRecord: Option[BulkEmailRemoval] = await(repository.findBy(fraudEmailRecord))
 
       updatedRecord.map { record =>
         record.status mustBe InProgress
@@ -100,11 +100,11 @@ class BulkEmailRemovalRepositorySpec
       val insertResult: Boolean = await(repository.insertOne(bulkEmailRemovalRecord))
 
       val updateResult: Boolean =
-        await(repository.updateRecordStatus(bulkEmailRemovalRecord.copy(emailId = "unknown@test.com"), InProgress))
+        await(repository.updateRecordStatus(fraudEmailRecord.copy(email = "unknown@test.com"), InProgress))
 
       updateResult mustBe false
 
-      val updatedRecord: Option[BulkEmailRemoval] = await(repository.findBy(bulkEmailRemovalRecord))
+      val updatedRecord: Option[BulkEmailRemoval] = await(repository.findBy(fraudEmailRecord))
 
       updatedRecord.map { record =>
         record.status mustBe NotStarted
@@ -125,6 +125,10 @@ class BulkEmailRemovalRepositorySpec
 
   trait TestCase {
     implicit val hc: HeaderCarrier = HeaderCarrier()
+
+    val fraudEmailRecord = FraudEmailPayload(nino = TEST_NINO_STRING, sautr = TEST_SAUTR_STRING, email = TEST_EMAIL)
+    val fraudEmailRecord1 =
+      FraudEmailPayload(nino = TEST_NINO_STRING_1, sautr = TEST_SAUTR_STRING, email = TEST_EMAIL)
 
     val bulkEmailRemovalRecord =
       BulkEmailRemoval(
