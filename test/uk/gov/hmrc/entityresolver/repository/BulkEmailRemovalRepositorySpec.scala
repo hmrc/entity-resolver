@@ -29,7 +29,7 @@ import play.api.Application
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import uk.gov.hmrc.http.HeaderCarrier
-import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, FraudEmailPayload }
+import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, FraudEmailPayload, FraudEmailPayloadStatus }
 import uk.gov.hmrc.entityresolver.models.EmailRemovalStatus.{ InProgress, NotStarted }
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -85,7 +85,7 @@ class BulkEmailRemovalRepositorySpec
     "return true after record is successfully updated" in new TestCase {
       val insertResult: Boolean = await(repository.insertOne(bulkEmailRemovalRecord))
 
-      val updateResult: Boolean = await(repository.updateRecordStatus(fraudEmailRecord, InProgress))
+      val updateResult: Boolean = await(repository.updateRecordStatus(fraudEmailRecordWithInProgressStatus))
 
       updateResult mustBe true
 
@@ -98,9 +98,15 @@ class BulkEmailRemovalRepositorySpec
 
     "return false if matching record is not found" in new TestCase {
       val insertResult: Boolean = await(repository.insertOne(bulkEmailRemovalRecord))
+      val fraudEmailPayloadWithUnmatchedEmail: FraudEmailPayload =
+        fraudEmailRecordWithInProgressStatus.fraudEmailPayload.copy(email = "unknown@test.com")
 
       val updateResult: Boolean =
-        await(repository.updateRecordStatus(fraudEmailRecord.copy(email = "unknown@test.com"), InProgress))
+        await(
+          repository.updateRecordStatus(
+            fraudEmailRecordWithInProgressStatus.copy(fraudEmailPayload = fraudEmailPayloadWithUnmatchedEmail)
+          )
+        )
 
       updateResult mustBe false
 
@@ -127,6 +133,8 @@ class BulkEmailRemovalRepositorySpec
     implicit val hc: HeaderCarrier = HeaderCarrier()
 
     val fraudEmailRecord = FraudEmailPayload(nino = TEST_NINO_STRING, sautr = TEST_SAUTR_STRING, email = TEST_EMAIL)
+    val fraudEmailRecordWithInProgressStatus = FraudEmailPayloadStatus(InProgress, fraudEmailRecord)
+
     val fraudEmailRecord1 =
       FraudEmailPayload(nino = TEST_NINO_STRING_1, sautr = TEST_SAUTR_STRING, email = TEST_EMAIL)
 

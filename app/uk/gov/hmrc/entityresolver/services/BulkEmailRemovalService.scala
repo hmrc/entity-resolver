@@ -16,45 +16,50 @@
 
 package uk.gov.hmrc.entityresolver.services
 
-import play.api.Logger
-import uk.gov.hmrc.entityresolver.models.{BulkEmailRemoval, FraudEmailPayload}
+import play.api
+import play.api.{ Logger, mvc }
+import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, FraudEmailPayload, FraudEmailPayloadStatus }
 import uk.gov.hmrc.entityresolver.repository.BulkEmailRemovalRepository
 import uk.gov.hmrc.play.audit.http.connector.AuditConnector
 import play.api.libs.json.Json
-import play.api.mvc.{Result, Results}
-import play.api.mvc.Results.{BadRequest, Conflict, InternalServerError, NotFound, Ok, Unauthorized}
+import play.api.mvc.{ Result, Results }
+import play.api.mvc.Results.{ BadRequest, Conflict, InternalServerError, NotFound, Ok, Unauthorized }
 import uk.gov.hmrc.play.audit.model.DataEvent
 import uk.gov.hmrc.play.audit.model.EventTypes.Succeeded
 
-import javax.inject.{Inject, Named, Singleton}
-import scala.concurrent.{ExecutionContext, Future}
+import javax.inject.{ Inject, Named, Singleton }
+import scala.concurrent.{ ExecutionContext, Future }
 
 @Singleton
-class BulkEmailRemovalService @Inject()(repository:BulkEmailRemovalRepository,
-                                         auditConnector: AuditConnector,
-                                        @Named("appName") appName: String)(implicit ec: ExecutionContext) {
+class BulkEmailRemovalService @Inject() (
+  repository: BulkEmailRemovalRepository,
+  auditConnector: AuditConnector,
+  @Named("appName") appName: String
+)(implicit ec: ExecutionContext) {
 
   private val logger = Logger(getClass.getName)
 
-  def findEmailRecordByTaxIdsAndEmail(emailRecord:FraudEmailPayload): Future[Result] = {
-    repository.findBy(emailRecord).map {
-      case Some(emailRemovalRecord) => Ok(Json.toJson(emailRemovalRecord))
-      case _ => NotFound
-    }.recover {
-      case ex:Exception =>
+  def findEmailRecordByTaxIdsAndEmail(emailRecord: FraudEmailPayload): Future[Result] =
+    repository
+      .findBy(emailRecord)
+      .map {
+        case Some(emailRemovalRecord) => Ok(Json.toJson(emailRemovalRecord))
+        case _                        => NotFound
+      }
+      .recover { case ex: Exception =>
         logger.error(s"Error occurred while retrieving the record for ${emailRecord.email}")
         InternalServerError
-    }
-  }
+      }
 
-  def createEmailRecord(emailRecord: BulkEmailRemoval): Future[Results.Status] = {
+  def createEmailRecord(emailRecord: BulkEmailRemoval): Future[Results.Status] =
     repository.insertOne(emailRecord).map {
       case true =>
         auditConnector.sendEvent(
-          DataEvent(appName,
-          auditType = Succeeded,
-          tags = Map("transactionName" -> "Fraud email record creation"),
-          detail = Map("nino" -> emailRecord.nino, "sautr" -> emailRecord.sautr, "email" -> emailRecord.emailId)
+          DataEvent(
+            appName,
+            auditType = Succeeded,
+            tags = Map("transactionName" -> "Fraud email record creation"),
+            detail = Map("nino" -> emailRecord.nino, "sautr" -> emailRecord.sautr, "email" -> emailRecord.emailId)
           )
         )
 
@@ -63,5 +68,19 @@ class BulkEmailRemovalService @Inject()(repository:BulkEmailRemovalRepository,
         logger.error(s"Error occurred while creating the record for ${emailRecord.emailId}")
         InternalServerError
     }
-  }
+
+  def updateEmailRecordStatus(emailRecordWithStatus: FraudEmailPayloadStatus): Future[Results.Status] =
+    repository
+      .updateRecordStatus(emailRecordWithStatus)
+      .map {
+        case true => Ok
+        case _    => NotFound
+      }
+      .recover { case ex: Exception =>
+        logger.error(
+          s"Error occurred while updating the status for ${emailRecordWithStatus.fraudEmailPayload.email} to ${emailRecordWithStatus.status}"
+        )
+
+        InternalServerError
+      }
 }
