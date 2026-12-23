@@ -32,7 +32,7 @@ import javax.inject.{ Inject, Singleton }
 class BulkEmailRemovalRepository @Inject() (mongoComponent: MongoComponent)(implicit ec: ExecutionContext)
     extends PlayMongoRepository[BulkEmailRemoval](
       mongoComponent,
-      "bulkEmail",
+      "bulkEmailRemovalDetails",
       BulkEmailRemoval.bulkEmailRemovalFormat,
       Seq(
         IndexModel(Indexes.ascending("nino, sautr"), IndexOptions().name("taxIdsUnique").unique(true)),
