@@ -40,6 +40,42 @@ import scala.concurrent.{ ExecutionContext, Future }
 
 class BulkEmailRemovalControllerSpec extends PlaySpec with MockitoSugar with ScalaFutures {
 
+  "retrieveEmailRecord POST /entity-resolver/bulk-email-removal/retrieve " should {
+    "return OK when record is successfully retrieved" in new TestCase {
+      when(mockService.findEmailRecordByTaxIdsAndEmail(any())).thenReturn(Future.successful(Results.Ok))
+
+      implicit val request: FakeRequest[AnyContentAsJson] =
+        fakeRequest(POST, routes.BulkEmailRemovalController.retrieveEmailRecord().url)
+          .withJsonBody(Json.toJson(fraudEmailPayload))
+
+      val result: Future[Result] = route(application, request).value
+      status(result) mustBe OK
+    }
+
+    "return NOT_FOUND when record is not found for the provided details" in new TestCase {
+      when(mockService.findEmailRecordByTaxIdsAndEmail(any())).thenReturn(Future.successful(Results.NotFound))
+
+      implicit val request: FakeRequest[AnyContentAsJson] =
+        fakeRequest(POST, routes.BulkEmailRemovalController.retrieveEmailRecord().url)
+          .withJsonBody(Json.toJson(fraudEmailPayload))
+
+      val result: Future[Result] = route(application, request).value
+      status(result) mustBe NOT_FOUND
+    }
+
+    "return INTERNAL_SERVER_ERROR when error occurred while retrieving the record" in new TestCase {
+      when(mockService.findEmailRecordByTaxIdsAndEmail(any()))
+        .thenReturn(Future.successful(Results.InternalServerError))
+
+      implicit val request: FakeRequest[AnyContentAsJson] =
+        fakeRequest(POST, routes.BulkEmailRemovalController.retrieveEmailRecord().url)
+          .withJsonBody(Json.toJson(fraudEmailPayload))
+
+      val result: Future[Result] = route(application, request).value
+      status(result) mustBe INTERNAL_SERVER_ERROR
+    }
+  }
+
   "createEmailRecord POST /entity-resolver/bulk-email-removal/create " should {
     "return OK when record is successfully created" in new TestCase {
       when(mockService.createEmailRecord(any())).thenReturn(Future.successful(Results.Ok))
