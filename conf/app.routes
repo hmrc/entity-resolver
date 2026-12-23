@@ -16,6 +16,7 @@ GET        /preferences/checkAndDelete/:entityId/:identifier                    
 POST       /entity-resolver-admin/manual-opt-out/:regime/:id                      uk.gov.hmrc.entityresolver.controllers.ManualOptOutController.manualOptOut(regime: String, id: String)
 POST       /entity-resolver-admin/fraud-email-manual-opt-out                      uk.gov.hmrc.entityresolver.controllers.ManualOptOutController.fraudEmailManualOptOut()
 
+POST        /entity-resolver/bulk-email-removal/retrieve                           uk.gov.hmrc.entityresolver.controllers.BulkEmailRemovalController.retrieveEmailRecord()
 POST        /entity-resolver/bulk-email-removal/create                             uk.gov.hmrc.entityresolver.controllers.BulkEmailRemovalController.createEmailRecord()
 POST        /entity-resolver/bulk-email-removal/update                             uk.gov.hmrc.entityresolver.controllers.BulkEmailRemovalController.updateEmailRecordStatus()
 

@@ -21,22 +21,22 @@ import org.mongodb.scala.bson.ObjectId
 import org.scalatest.concurrent.ScalaFutures
 import org.scalatestplus.mockito.MockitoSugar
 import org.scalatestplus.play.PlaySpec
-import org.mockito.Mockito.{times, verify, when}
+import org.mockito.Mockito.{ times, verify, when }
 import play.api.Application
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.Json
-import play.api.mvc.{AnyContentAsEmpty, AnyContentAsJson, Result, Results}
+import play.api.mvc.{ AnyContentAsEmpty, AnyContentAsJson, Result, Results }
 import play.api.test.FakeRequest
 import play.api.test.Helpers.POST
-import uk.gov.hmrc.entityresolver.models.{BulkEmailRemoval, FraudEmailPayload, FraudEmailPayloadStatus}
+import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, FraudEmailPayload, FraudEmailPayloadStatus }
 import uk.gov.hmrc.entityresolver.services.BulkEmailRemovalService
 import play.api.test.Helpers.*
 import uk.gov.hmrc.entityresolver.models.EmailRemovalStatus.NotStarted
-import utils.TestData.{TEST_EMAIL, TEST_NINO_STRING, TEST_SAUTR_STRING}
+import utils.TestData.{ TEST_EMAIL, TEST_NINO_STRING, TEST_SAUTR_STRING }
 
 import java.time.Instant
-import scala.concurrent.{ExecutionContext, Future}
+import scala.concurrent.{ ExecutionContext, Future }
 
 class BulkEmailRemovalControllerSpec extends PlaySpec with MockitoSugar with ScalaFutures {
 
@@ -102,7 +102,7 @@ class BulkEmailRemovalControllerSpec extends PlaySpec with MockitoSugar with Sca
   trait TestCase {
     val emptyString = ""
 
-    val bulkEmailRemoval:BulkEmailRemoval =
+    val bulkEmailRemoval: BulkEmailRemoval =
       BulkEmailRemoval(
         _id = new ObjectId(),
         nino = TEST_NINO_STRING,

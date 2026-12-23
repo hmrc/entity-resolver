@@ -18,17 +18,16 @@ package uk.gov.hmrc.entityresolver.controllers
 
 import play.api.Logger
 import play.api.libs.json.JsValue
-import play.api.mvc.{Action, ControllerComponents}
-import uk.gov.hmrc.entityresolver.models.{BulkEmailRemoval, FraudEmailPayload, FraudEmailPayloadStatus}
+import play.api.mvc.{ Action, ControllerComponents }
+import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, FraudEmailPayload, FraudEmailPayloadStatus }
 import uk.gov.hmrc.entityresolver.services.BulkEmailRemovalService
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 
-import javax.inject.{Inject, Singleton}
+import javax.inject.{ Inject, Singleton }
 
 @Singleton
-class BulkEmailRemovalController @Inject() (service:BulkEmailRemovalService,
-                                             cc: ControllerComponents
-                                           ) extends BackendController(cc) {
+class BulkEmailRemovalController @Inject() (service: BulkEmailRemovalService, cc: ControllerComponents)
+    extends BackendController(cc) {
 
   def retrieveEmailRecord(): Action[JsValue] = Action.async(parse.json) { implicit request =>
     withJsonBody[FraudEmailPayload] {
