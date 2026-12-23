@@ -41,6 +41,16 @@ import scala.concurrent.{ ExecutionContext, Future }
 class BulkEmailRemovalControllerSpec extends PlaySpec with MockitoSugar with ScalaFutures {
 
   "retrieveEmailRecord POST /entity-resolver/bulk-email-removal/retrieve " should {
+
+    "return BAD_REQUEST when the request payload is invalid" in new TestCase {
+      implicit val request: FakeRequest[AnyContentAsJson] =
+        fakeRequest(POST, routes.BulkEmailRemovalController.retrieveEmailRecord().url)
+          .withJsonBody(Json.toJson(bulkEmailRemoval))
+
+      val result: Future[Result] = route(application, request).value
+      status(result) mustBe BAD_REQUEST
+    }
+
     "return OK when record is successfully retrieved" in new TestCase {
       when(mockService.findEmailRecordByTaxIdsAndEmail(any())).thenReturn(Future.successful(Results.Ok))
 
@@ -77,6 +87,16 @@ class BulkEmailRemovalControllerSpec extends PlaySpec with MockitoSugar with Sca
   }
 
   "createEmailRecord POST /entity-resolver/bulk-email-removal/create " should {
+
+    "return BAD_REQUEST when the request payload is invalid" in new TestCase {
+      implicit val request: FakeRequest[AnyContentAsJson] =
+        fakeRequest(POST, routes.BulkEmailRemovalController.createEmailRecord().url)
+          .withJsonBody(Json.toJson(fraudEmailPayload))
+
+      val result: Future[Result] = route(application, request).value
+      status(result) mustBe BAD_REQUEST
+    }
+
     "return OK when record is successfully created" in new TestCase {
       when(mockService.createEmailRecord(any())).thenReturn(Future.successful(Results.Ok))
 
@@ -101,6 +121,16 @@ class BulkEmailRemovalControllerSpec extends PlaySpec with MockitoSugar with Sca
   }
 
   "updateEmailRecordStatus POST /entity-resolver/bulk-email-removal/update " should {
+
+    "return BAD_REQUEST when the request payload is invalid" in new TestCase {
+      implicit val request: FakeRequest[AnyContentAsJson] =
+        fakeRequest(POST, routes.BulkEmailRemovalController.updateEmailRecordStatus().url)
+          .withJsonBody(Json.toJson(fraudEmailPayload))
+
+      val result: Future[Result] = route(application, request).value
+      status(result) mustBe BAD_REQUEST
+    }
+
     "return OK when record is successfully created" in new TestCase {
       when(mockService.updateEmailRecordStatus(any())).thenReturn(Future.successful(Results.Ok))
 
