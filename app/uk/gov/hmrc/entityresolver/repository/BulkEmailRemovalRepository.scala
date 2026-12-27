@@ -35,7 +35,7 @@ class BulkEmailRemovalRepository @Inject() (mongoComponent: MongoComponent)(impl
       "bulkEmailRemovalDetails",
       BulkEmailRemoval.bulkEmailRemovalFormat,
       Seq(
-        IndexModel(Indexes.ascending("nino, sautr"), IndexOptions().name("taxIdsUnique").unique(true)),
+        IndexModel(Indexes.ascending("nino", "sautr"), IndexOptions().name("taxIdsUnique").unique(true)),
         IndexModel(Indexes.ascending("uploadedUerId"), IndexOptions().name("uploadedUerId").sparse(true)),
         IndexModel(Indexes.ascending("dateUploaded"), IndexOptions().name("dateUploaded").sparse(true)),
         IndexModel(Indexes.ascending("emailId"), IndexOptions().name("emailId"))

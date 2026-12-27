@@ -71,7 +71,9 @@ class BulkEmailRemovalService @Inject() (
           InternalServerError
       }
       .recover { case ex: Exception =>
-        logger.error(s"Error occurred while retrieving the record for ${emailRecord.emailId}")
+        logger.error(
+          s"Error occurred while creating the record for ${emailRecord.emailId} and exception is :: ${ex.getMessage}"
+        )
         InternalServerError
       }
 
