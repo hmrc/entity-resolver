@@ -52,7 +52,7 @@ case class BulkEmailRemoval(
   emailId: String,
   status: EmailRemovalStatus,
   reason: Option[String] = None,
-  uploadedUerId: String,
+  uploadedUserId: String,
   uploadedSessionId: Option[String] = None,
   dateUploaded: Instant = instantNow(),
   fileName: Option[String] = None

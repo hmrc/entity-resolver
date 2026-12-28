@@ -145,7 +145,7 @@ class BulkEmailRemovalRepositorySpec
         sautr = TEST_SAUTR_STRING,
         emailId = TEST_EMAIL,
         status = NotStarted,
-        uploadedUerId = "test1@test.com",
+        uploadedUserId = "test1@test.com",
         dateUploaded = Instant.now()
       )
 
@@ -156,7 +156,7 @@ class BulkEmailRemovalRepositorySpec
         sautr = TEST_SAUTR_STRING,
         emailId = TEST_EMAIL,
         status = NotStarted,
-        uploadedUerId = "test1@test.com",
+        uploadedUserId = "test1@test.com",
         dateUploaded = Instant.now()
       )
 

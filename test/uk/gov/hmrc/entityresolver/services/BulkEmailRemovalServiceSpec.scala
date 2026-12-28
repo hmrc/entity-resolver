@@ -130,7 +130,7 @@ class BulkEmailRemovalServiceSpec
         sautr = TEST_SAUTR_STRING,
         emailId = TEST_EMAIL,
         status = InProgress,
-        uploadedUerId = TEST_EMAIL,
+        uploadedUserId = TEST_EMAIL,
         dateUploaded = Instant.now()
       )
 

@@ -175,7 +175,7 @@ class BulkEmailRemovalControllerSpec extends PlaySpec with MockitoSugar with Sca
         sautr = TEST_SAUTR_STRING,
         emailId = TEST_EMAIL,
         status = NotStarted,
-        uploadedUerId = TEST_EMAIL,
+        uploadedUserId = TEST_EMAIL,
         dateUploaded = Instant.now()
       )
 
