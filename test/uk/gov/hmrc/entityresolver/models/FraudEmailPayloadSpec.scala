@@ -43,7 +43,9 @@ class FraudEmailPayloadSpec extends SpecBase {
   "FraudEmailPayloadStatus.fraudEmailStatusFormats" should {
     "read the json correctly" in new TestCase {
       Json.parse(fraudEmailStatusJsonString).as[FraudEmailPayloadStatus] mustBe fraudEmailPayloadStatus
-      Json.parse(fraudEmailStatusJsonString1).as[FraudEmailPayloadStatus] mustBe fraudEmailPayloadStatus.copy(reason = None)
+      Json.parse(fraudEmailStatusJsonString1).as[FraudEmailPayloadStatus] mustBe fraudEmailPayloadStatus.copy(reason =
+        None
+      )
     }
 
     "write the object correctly" in new TestCase {
@@ -64,7 +66,6 @@ class FraudEmailPayloadSpec extends SpecBase {
 
     val fraudEmailStatusJsonString1: String =
       """{"status":"NOT_STARTED","fraudEmailPayload":{"nino":"AB112233A","sautr":"1234567890","email":"test@test.com"}}"""
-
 
     val invalidJsonString = """{"nino":"AB112233A","saUtr":"1234567890","email":"test@test.com"}"""
     val fraudEmailStatusInvalidJsonString =
