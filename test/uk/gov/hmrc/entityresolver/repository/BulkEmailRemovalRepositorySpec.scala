@@ -33,6 +33,7 @@ import org.mongodb.scala.bson.ObjectId
 import org.mongodb.scala.model.Filters
 import org.scalatest.{ BeforeAndAfterEach, LoneElement }
 import org.scalatest.concurrent.{ IntegrationPatience, ScalaFutures }
+import uk.gov.hmrc.entityresolver.TestData.TEST_REASON
 
 import scala.concurrent.ExecutionContext.Implicits.global
 import uk.gov.hmrc.mongo.workitem.{ ProcessingStatus, WorkItem }
@@ -75,7 +76,7 @@ class BulkEmailRemovalRepositorySpec
   }
 
   "updateRecordStatus" should {
-    "return true after record is successfully updated" in new TestCase {
+    "return true after record is successfully updated with reason" in new TestCase {
       val insertResult: Boolean = await(repository.insertOne(bulkEmailRemovalRecord))
 
       val updateResult: Boolean = await(repository.updateRecordStatus(fraudEmailRecordWithInProgressStatus))
@@ -86,6 +87,23 @@ class BulkEmailRemovalRepositorySpec
 
       updatedRecord.map { wItem =>
         wItem.item.status shouldBe InProgress
+        wItem.item.reason shouldBe Some(TEST_REASON)
+      }
+    }
+
+    "return true after record is successfully updated without reason" in new TestCase {
+      val insertResult: Boolean = await(repository.insertOne(bulkEmailRemovalRecord))
+
+      val updateResult: Boolean =
+        await(repository.updateRecordStatus(fraudEmailRecordWithInProgressStatus.copy(reason = None)))
+
+      updateResult shouldBe true
+
+      val updatedRecord: Option[WorkItem[BulkEmailRemoval]] = await(repository.findBy(fraudEmailRecord))
+
+      updatedRecord.map { wItem =>
+        wItem.item.status shouldBe InProgress
+        wItem.item.reason shouldBe empty
       }
     }
   }
@@ -176,7 +194,7 @@ class BulkEmailRemovalRepositorySpec
 
   trait TestCase {
     val fraudEmailRecord = FraudEmailPayload(nino = TEST_NINO_STRING, sautr = TEST_SAUTR_STRING, email = TEST_EMAIL)
-    val fraudEmailRecordWithInProgressStatus = FraudEmailPayloadStatus(InProgress, fraudEmailRecord)
+    val fraudEmailRecordWithInProgressStatus = FraudEmailPayloadStatus(InProgress, Some(TEST_REASON), fraudEmailRecord)
 
     val fraudEmailRecord1 =
       FraudEmailPayload(nino = TEST_NINO_STRING_1, sautr = TEST_SAUTR_STRING, email = TEST_EMAIL)

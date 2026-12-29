@@ -35,6 +35,7 @@ import utils.TestData.{ TEST_EMAIL, TEST_NINO_STRING, TEST_SAUTR_STRING }
 import play.api.test.Helpers.*
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
+import uk.gov.hmrc.entityresolver.TestData.TEST_REASON
 import uk.gov.hmrc.mongo.workitem.{ ProcessingStatus, WorkItem }
 
 import java.time.Instant
@@ -131,7 +132,8 @@ class BulkEmailRemovalServiceSpec
     implicit val ec: ExecutionContext = ExecutionContext.global
 
     val fraudEmailPayload = FraudEmailPayload(TEST_NINO_STRING, TEST_SAUTR_STRING, TEST_EMAIL)
-    val fraudEmailPayloadStatus = FraudEmailPayloadStatus(EmailRemovalStatus.InProgress, fraudEmailPayload)
+    val fraudEmailPayloadStatus =
+      FraudEmailPayloadStatus(EmailRemovalStatus.InProgress, Some(TEST_REASON), fraudEmailPayload)
 
     val bulkEmailRemoval =
       BulkEmailRemoval(

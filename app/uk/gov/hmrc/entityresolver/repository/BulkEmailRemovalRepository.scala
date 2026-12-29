@@ -95,7 +95,10 @@ class BulkEmailRemovalRepository @Inject() (configuration: Configuration, mongoC
       Filters.eq("item.emailId", emailRecordWithStatus.fraudEmailPayload.email)
     )
 
-    val updates: Bson = Updates.set("item.status", emailRecordWithStatus.status.value)
+    val statusUpdate: Option[Bson] = Option(Updates.set("item.status", emailRecordWithStatus.status.value))
+    val reasonUpdate: Option[Bson] = emailRecordWithStatus.reason.map(reason => Updates.set("item.reason", reason))
+
+    val updates: Bson = Updates.combine(Seq(statusUpdate, reasonUpdate).flatten: _*)
 
     collection
       .findOneAndUpdate(filter = filters, update = updates)

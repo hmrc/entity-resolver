@@ -32,6 +32,7 @@ import play.api.test.Helpers.POST
 import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, FraudEmailPayload, FraudEmailPayloadStatus }
 import uk.gov.hmrc.entityresolver.services.BulkEmailRemovalService
 import play.api.test.Helpers.*
+import uk.gov.hmrc.entityresolver.TestData.TEST_REASON
 import uk.gov.hmrc.entityresolver.models.EmailRemovalStatus.NotStarted
 import utils.TestData.{ TEST_EMAIL, TEST_NINO_STRING, TEST_SAUTR_STRING }
 
@@ -180,7 +181,7 @@ class BulkEmailRemovalControllerSpec extends PlaySpec with MockitoSugar with Sca
       )
 
     val fraudEmailPayload = FraudEmailPayload(nino = TEST_NINO_STRING, sautr = TEST_SAUTR_STRING, email = TEST_EMAIL)
-    val emailPayloadStatus = FraudEmailPayloadStatus(NotStarted, fraudEmailPayload)
+    val emailPayloadStatus = FraudEmailPayloadStatus(NotStarted, Some(TEST_REASON), fraudEmailPayload)
 
     val mockService: BulkEmailRemovalService = mock[BulkEmailRemovalService]
 

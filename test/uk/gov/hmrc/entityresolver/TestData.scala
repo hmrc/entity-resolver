@@ -29,4 +29,6 @@ object TestData {
 
   val TEST_UTR_STRING = "9876543210"
   val TEST_UTR: SaUtr = SaUtr(TEST_UTR_STRING)
+
+  val TEST_REASON = "Preference not found"
 }

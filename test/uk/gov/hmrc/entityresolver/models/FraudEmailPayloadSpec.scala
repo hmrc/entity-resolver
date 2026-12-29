@@ -19,6 +19,7 @@ package uk.gov.hmrc.entityresolver.models
 import org.scalatest.matchers.must.Matchers.mustBe
 import uk.gov.hmrc.entityresolver.SpecBase
 import play.api.libs.json.*
+import uk.gov.hmrc.entityresolver.TestData.TEST_REASON
 import uk.gov.hmrc.entityresolver.models.EmailRemovalStatus.NotStarted
 
 class FraudEmailPayloadSpec extends SpecBase {
@@ -42,6 +43,7 @@ class FraudEmailPayloadSpec extends SpecBase {
   "FraudEmailPayloadStatus.fraudEmailStatusFormats" should {
     "read the json correctly" in new TestCase {
       Json.parse(fraudEmailStatusJsonString).as[FraudEmailPayloadStatus] mustBe fraudEmailPayloadStatus
+      Json.parse(fraudEmailStatusJsonString1).as[FraudEmailPayloadStatus] mustBe fraudEmailPayloadStatus.copy(reason = None)
     }
 
     "write the object correctly" in new TestCase {
@@ -58,13 +60,17 @@ class FraudEmailPayloadSpec extends SpecBase {
   trait TestCase {
     val jsonString: String = """{"nino":"AB112233A","sautr":"1234567890","email":"test@test.com"}"""
     val fraudEmailStatusJsonString: String =
+      """{"status":"NOT_STARTED","reason":"Preference not found","fraudEmailPayload":{"nino":"AB112233A","sautr":"1234567890","email":"test@test.com"}}"""
+
+    val fraudEmailStatusJsonString1: String =
       """{"status":"NOT_STARTED","fraudEmailPayload":{"nino":"AB112233A","sautr":"1234567890","email":"test@test.com"}}"""
+
 
     val invalidJsonString = """{"nino":"AB112233A","saUtr":"1234567890","email":"test@test.com"}"""
     val fraudEmailStatusInvalidJsonString =
-      """{"status":"UNKNOWN","fraudEmailPayload":{"nino":"AB112233A","sautr":"1234567890","email":"test@test.com"}}"""
+      """{"status":"UNKNOWN","reason":"Preference not found","fraudEmailPayload":{"nino":"AB112233A","sautr":"1234567890","email":"test@test.com"}}"""
 
     val fraudEmailPayload = FraudEmailPayload("AB112233A", "1234567890", "test@test.com")
-    val fraudEmailPayloadStatus = FraudEmailPayloadStatus(NotStarted, fraudEmailPayload)
+    val fraudEmailPayloadStatus = FraudEmailPayloadStatus(NotStarted, Some(TEST_REASON), fraudEmailPayload)
   }
 }
