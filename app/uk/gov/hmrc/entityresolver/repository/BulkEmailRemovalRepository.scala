@@ -17,63 +17,102 @@
 package uk.gov.hmrc.entityresolver.repository
 
 import com.mongodb.client.model.Filters
-import org.mongodb.scala.model.{ IndexModel, IndexOptions, Indexes, UpdateOptions, Updates }
+import org.bson.conversions.Bson
+import org.bson.types.ObjectId
+import org.mongodb.scala.model.*
 import play.api.Logger
 import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, EmailRemovalStatus, FraudEmailPayload, FraudEmailPayloadStatus }
 import uk.gov.hmrc.mongo.MongoComponent
 import uk.gov.hmrc.mongo.play.json.PlayMongoRepository
-import com.mongodb.client.model.Filters
-import org.bson.conversions.Bson
+import play.api.Configuration
+import uk.gov.hmrc.mongo.workitem.WorkItemRepository
+import uk.gov.hmrc.mongo.workitem.{ ProcessingStatus, WorkItem, WorkItemFields, WorkItemRepository }
 
-import scala.concurrent.{ ExecutionContext, Future }
+import java.time.temporal.ChronoUnit
+import java.time.{ Duration, Instant }
 import javax.inject.{ Inject, Singleton }
+import scala.concurrent.{ ExecutionContext, Future }
 
 @Singleton
-class BulkEmailRemovalRepository @Inject() (mongoComponent: MongoComponent)(implicit ec: ExecutionContext)
-    extends PlayMongoRepository[BulkEmailRemoval](
-      mongoComponent,
-      "bulkEmailRemovalDetails",
-      BulkEmailRemoval.bulkEmailRemovalFormat,
-      Seq(
-        IndexModel(Indexes.ascending("nino", "sautr"), IndexOptions().name("taxIdsUnique").unique(true)),
-        IndexModel(Indexes.ascending("uploadedUerId"), IndexOptions().name("uploadedUerId").sparse(true)),
-        IndexModel(Indexes.ascending("dateUploaded"), IndexOptions().name("dateUploaded").sparse(true)),
-        IndexModel(Indexes.ascending("emailId"), IndexOptions().name("emailId"))
+class BulkEmailRemovalRepository @Inject() (configuration: Configuration, mongoComponent: MongoComponent)(implicit
+  ec: ExecutionContext
+) extends WorkItemRepository[BulkEmailRemoval](
+      collectionName = "bulkEmailRemovalDetails",
+      mongoComponent = mongoComponent,
+      itemFormat = BulkEmailRemoval.bulkEmailRemovalFormat,
+      workItemFields = WorkItemFields.default,
+      extraIndexes = Seq(
+        IndexModel(Indexes.ascending("item.nino", "item.sautr"), IndexOptions().name("taxIdsUnique-idx").unique(true)),
+        IndexModel(Indexes.ascending("item.uploadedUerId"), IndexOptions().name("uploadedUerId-idx").sparse(true)),
+        IndexModel(Indexes.ascending("item.dateUploaded"), IndexOptions().name("dateUploaded-idx").sparse(true)),
+        IndexModel(Indexes.ascending("item.nino"), IndexOptions().name("nino-idx")),
+        IndexModel(Indexes.ascending("item.sautr"), IndexOptions().name("sautr-idx")),
+        IndexModel(Indexes.ascending("item.emailId"), IndexOptions().name("emailId-idx"))
       )
-    ) {
+    ) with BulkEmailRemovalCommands {
 
   private val logger = Logger(getClass.getName)
+  private val defaultRetryDuration: Long = 60000
 
-  def findBy(emailRecord: FraudEmailPayload)(implicit ec: ExecutionContext): Future[Option[BulkEmailRemoval]] = {
+  private lazy val retryInterval: Long =
+    configuration
+      .getOptional[Duration]("bulk-email-removal.retryInterval")
+      .map(_.toMillis)
+      .getOrElse(defaultRetryDuration)
+
+  override def now(): Instant = Instant.now()
+
+  override def inProgressRetryAfter: Duration =
+    configuration.get[Duration]("bulk-email-removal.inProgressRetryAfter")
+
+  override def pullOutstanding(): Future[Option[WorkItem[BulkEmailRemoval]]] =
+    super.pullOutstanding(failedBefore = now().minus(retryInterval, ChronoUnit.MILLIS), availableBefore = now())
+
+  def findBy(
+    emailRecord: FraudEmailPayload
+  )(implicit ec: ExecutionContext): Future[Option[WorkItem[BulkEmailRemoval]]] = {
     val filters = Filters.and(
-      Filters.eq("nino", emailRecord.nino),
-      Filters.eq("sautr", emailRecord.sautr),
-      Filters.eq("emailId", emailRecord.email)
+      Filters.eq("item.nino", emailRecord.nino),
+      Filters.eq("item.sautr", emailRecord.sautr),
+      Filters.eq("item.emailId", emailRecord.email)
     )
-
-    collection.find(filters).first().toFuture().map(Option(_))
+    collection.find(filters).toFuture().map(_.headOption)
   }
 
   def insertOne(emailRecord: BulkEmailRemoval)(implicit ec: ExecutionContext): Future[Boolean] =
-    collection.insertOne(document = emailRecord).toFuture().map { _ =>
-      logger.info(s"[BulkEmailRemoval] insert successful for emailId : ${emailRecord.emailId}")
-      true
-    }
+    pushNew(item = emailRecord, availableAt = now())
+      .map { _ =>
+        logger.info(s"[BulkEmailRemoval] insert successful for emailId : ${emailRecord.emailId}")
+        true
+      }
 
   def updateRecordStatus(emailRecordWithStatus: FraudEmailPayloadStatus)(implicit
     ec: ExecutionContext
   ): Future[Boolean] = {
     val filters = Filters.and(
-      Filters.eq("nino", emailRecordWithStatus.fraudEmailPayload.nino),
-      Filters.eq("sautr", emailRecordWithStatus.fraudEmailPayload.sautr),
-      Filters.eq("emailId", emailRecordWithStatus.fraudEmailPayload.email)
+      Filters.eq("item.nino", emailRecordWithStatus.fraudEmailPayload.nino),
+      Filters.eq("item.sautr", emailRecordWithStatus.fraudEmailPayload.sautr),
+      Filters.eq("item.emailId", emailRecordWithStatus.fraudEmailPayload.email)
     )
 
-    val updates: Bson = Updates.set("status", emailRecordWithStatus.status.value)
+    val updates: Bson = Updates.set("item.status", emailRecordWithStatus.status.value)
 
     collection
-      .updateOne(filters, updates, UpdateOptions().upsert(false))
+      .findOneAndUpdate(filter = filters, update = updates)
       .toFuture()
-      .map(_.getModifiedCount > 0)
+      .map(Option(_).fold[Boolean](false)(_ => true))
   }
+
+  def markSuccess(workItemId: ObjectId): Future[Boolean] =
+    super.markAs(workItemId, ProcessingStatus.Succeeded)
+
+  def markFailed(workItemId: ObjectId): Future[Boolean] =
+    super.markAs(workItemId, ProcessingStatus.Failed) // will increment retry count
+
+  def markPermFailed(workItemId: ObjectId): Future[Boolean] =
+    super.markAs(workItemId, ProcessingStatus.PermanentlyFailed) // will not be retried
+}
+
+trait BulkEmailRemovalCommands {
+  def pullOutstanding(): Future[Option[WorkItem[BulkEmailRemoval]]]
 }

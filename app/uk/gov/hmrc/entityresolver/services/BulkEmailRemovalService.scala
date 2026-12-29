@@ -43,7 +43,7 @@ class BulkEmailRemovalService @Inject() (
     repository
       .findBy(emailRecord)
       .map {
-        case Some(emailRemovalRecord) => Ok(Json.toJson(emailRemovalRecord))
+        case Some(emailRemovalRecord) => Ok(Json.toJson(emailRemovalRecord.item))
         case _                        => NotFound
       }
       .recover { case ex: Exception =>

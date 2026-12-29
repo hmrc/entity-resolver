@@ -26,16 +26,16 @@ import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.Json
 import play.api.mvc.Result
-import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, FraudEmailPayload, FraudEmailPayloadStatus }
+import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, EmailRemovalStatus, FraudEmailPayload, FraudEmailPayloadStatus }
 import uk.gov.hmrc.entityresolver.repository.BulkEmailRemovalRepository
 import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.mongo.test.MongoSupport
 import uk.gov.hmrc.play.audit.http.connector.AuditConnector
 import utils.TestData.{ TEST_EMAIL, TEST_NINO_STRING, TEST_SAUTR_STRING }
 import play.api.test.Helpers.*
-import uk.gov.hmrc.entityresolver.models.EmailRemovalStatus.InProgress
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
+import uk.gov.hmrc.mongo.workitem.{ ProcessingStatus, WorkItem }
 
 import java.time.Instant
 import scala.concurrent.{ ExecutionContext, Future }
@@ -46,7 +46,17 @@ class BulkEmailRemovalServiceSpec
 
   "findEmailRecordByTaxIdsAndEmail" should {
     "return OK when a matching record is found" in new TestCase {
-      when(mockRepository.findBy(any)(any)).thenReturn(Future.successful(Some(bulkEmailRemoval)))
+      val workItem = WorkItem[BulkEmailRemoval](
+        new ObjectId(),
+        receivedAt = Instant.now(),
+        updatedAt = Instant.now(),
+        availableAt = Instant.now(),
+        status = ProcessingStatus.InProgress,
+        failureCount = 0,
+        item = bulkEmailRemoval
+      )
+
+      when(mockRepository.findBy(any)(any)).thenReturn(Future.successful(Some(workItem)))
 
       val result: Future[Result] = service.findEmailRecordByTaxIdsAndEmail(fraudEmailPayload)
 
@@ -121,7 +131,7 @@ class BulkEmailRemovalServiceSpec
     implicit val ec: ExecutionContext = ExecutionContext.global
 
     val fraudEmailPayload = FraudEmailPayload(TEST_NINO_STRING, TEST_SAUTR_STRING, TEST_EMAIL)
-    val fraudEmailPayloadStatus = FraudEmailPayloadStatus(InProgress, fraudEmailPayload)
+    val fraudEmailPayloadStatus = FraudEmailPayloadStatus(EmailRemovalStatus.InProgress, fraudEmailPayload)
 
     val bulkEmailRemoval =
       BulkEmailRemoval(
@@ -129,7 +139,7 @@ class BulkEmailRemovalServiceSpec
         nino = TEST_NINO_STRING,
         sautr = TEST_SAUTR_STRING,
         emailId = TEST_EMAIL,
-        status = InProgress,
+        status = EmailRemovalStatus.InProgress,
         uploadedUserId = TEST_EMAIL,
         dateUploaded = Instant.now()
       )

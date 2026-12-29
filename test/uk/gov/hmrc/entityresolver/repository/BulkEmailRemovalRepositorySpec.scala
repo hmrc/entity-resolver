@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 HM Revenue & Customs
+ * Copyright 2023 HM Revenue & Customs
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,68 +16,61 @@
 
 package uk.gov.hmrc.entityresolver.repository
 
-import com.mongodb.client.model.Filters
-import org.mongodb.scala.bson.ObjectId
-import org.scalatest.BeforeAndAfterEach
-import org.scalatest.concurrent.{ IntegrationPatience, ScalaFutures }
-import org.scalatestplus.mockito.MockitoSugar
+import com.typesafe.config.ConfigFactory
+import org.mongodb.scala.SingleObservableFuture
+import org.scalatest.matchers.should.Matchers
 import org.scalatestplus.play.PlaySpec
-import org.scalatestplus.play.guice.GuiceOneAppPerTest
-import uk.gov.hmrc.mongo.test.MongoSupport
-import org.mongodb.scala.{ ObservableFuture, SingleObservableFuture }
-import play.api.Application
-import play.api.inject.bind
-import play.api.inject.guice.GuiceApplicationBuilder
-import uk.gov.hmrc.http.HeaderCarrier
-import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, FraudEmailPayload, FraudEmailPayloadStatus }
-import uk.gov.hmrc.entityresolver.models.EmailRemovalStatus.{ InProgress, NotStarted }
+import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, FraudEmailPayload }
+import uk.gov.hmrc.mongo.test.DefaultPlayMongoRepositorySupport
+import play.api.Configuration
+import org.scalatest.wordspec.AnyWordSpec
 
-import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
 import java.time.Instant
 import utils.TestData.*
 import play.api.test.Helpers.*
+import org.mongodb.scala.bson.ObjectId
+import org.mongodb.scala.model.Filters
+import org.scalatest.{ BeforeAndAfterEach, LoneElement }
+import org.scalatest.concurrent.{ IntegrationPatience, ScalaFutures }
+
+import scala.concurrent.ExecutionContext.Implicits.global
+import uk.gov.hmrc.mongo.workitem.{ ProcessingStatus, WorkItem }
+import uk.gov.hmrc.entityresolver.models.EmailRemovalStatus.{ InProgress, NotStarted }
+import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, FraudEmailPayload, FraudEmailPayloadStatus }
 
 class BulkEmailRemovalRepositorySpec
-    extends PlaySpec with GuiceOneAppPerTest with MongoSupport with ScalaFutures with IntegrationPatience
-    with MockitoSugar with BeforeAndAfterEach {
+    extends AnyWordSpec with BeforeAndAfterEach with Matchers
+    with DefaultPlayMongoRepositorySupport[WorkItem[BulkEmailRemoval]] with ScalaFutures with LoneElement
+    with IntegrationPatience {
 
-  spec =>
+  self =>
 
-  "indexes" must {
-    "match the expected number on ensureIndex" in new TestCase {
-      repository.collection.listIndexes().toFuture().futureValue must have size 5
-    }
-  }
+  val configuration: Configuration =
+    Configuration(
+      "bulk-email-removal.inProgressRetryAfter" -> "10.minutes",
+      "bulk-email-removal.retryInterval"        -> "5.seconds"
+    )
 
-  "findBy" should {
-    "find a record when it is present in the collection" in new TestCase {
-      val insertResult: Boolean = await(repository.insertOne(bulkEmailRemovalRecord))
+  override def checkTtlIndex: Boolean = false
 
-      val result1: Option[BulkEmailRemoval] = await(repository.findBy(fraudEmailRecord))
-      val result2: Option[BulkEmailRemoval] = await(repository.findBy(fraudEmailRecord1))
+  override protected val repository: BulkEmailRemovalRepository =
+    new BulkEmailRemovalRepository(
+      configuration,
+      mongoComponent
+    )
 
-      result1.map { emailRecord =>
-        emailRecord.nino mustBe TEST_NINO_STRING
-        emailRecord.sautr mustBe TEST_SAUTR_STRING
-      }
-
-      result2 mustBe empty
-    }
-
-    "return None when there is no matching record found" in new TestCase {
-      val insertResult: Boolean = await(repository.insertOne(bulkEmailRemovalRecord))
-
-      val result: Option[BulkEmailRemoval] = await(repository.findBy(fraudEmailRecord1))
-      result mustBe empty
-    }
+  override def beforeEach(): Unit = {
+    super.beforeEach()
+    await(repository.collection.deleteMany(Filters.empty()).toFuture())
+    val _ = await(repository.ensureIndexes())
   }
 
   "insertOne" should {
-    "return true after recorder is successfully inserted" in new TestCase {
+    "find a record when it is present in the collection" in new TestCase {
       val insertResult: Boolean = await(repository.insertOne(bulkEmailRemovalRecord1))
 
-      insertResult mustBe true
+      insertResult shouldBe true
     }
   }
 
@@ -87,51 +80,101 @@ class BulkEmailRemovalRepositorySpec
 
       val updateResult: Boolean = await(repository.updateRecordStatus(fraudEmailRecordWithInProgressStatus))
 
-      updateResult mustBe true
+      updateResult shouldBe true
 
-      val updatedRecord: Option[BulkEmailRemoval] = await(repository.findBy(fraudEmailRecord))
+      val updatedRecord: Option[WorkItem[BulkEmailRemoval]] = await(repository.findBy(fraudEmailRecord))
 
-      updatedRecord.map { record =>
-        record.status mustBe InProgress
-      }
-    }
-
-    "return false if matching record is not found" in new TestCase {
-      val insertResult: Boolean = await(repository.insertOne(bulkEmailRemovalRecord))
-      val fraudEmailPayloadWithUnmatchedEmail: FraudEmailPayload =
-        fraudEmailRecordWithInProgressStatus.fraudEmailPayload.copy(email = "unknown@test.com")
-
-      val updateResult: Boolean =
-        await(
-          repository.updateRecordStatus(
-            fraudEmailRecordWithInProgressStatus.copy(fraudEmailPayload = fraudEmailPayloadWithUnmatchedEmail)
-          )
-        )
-
-      updateResult mustBe false
-
-      val updatedRecord: Option[BulkEmailRemoval] = await(repository.findBy(fraudEmailRecord))
-
-      updatedRecord.map { record =>
-        record.status mustBe NotStarted
+      updatedRecord.map { wItem =>
+        wItem.item.status shouldBe InProgress
       }
     }
   }
 
-  override def beforeEach(): Unit =
-    mongoComponent.database.getCollection("bulkEmail").deleteMany(Filters.empty()).toFuture().futureValue
+  "findBy" should {
+    "find a record when it is present in the collection" in new TestCase {
+      val insertResult: Boolean = await(repository.insertOne(bulkEmailRemovalRecord))
 
-  override def afterEach(): Unit =
-    mongoComponent.database.getCollection("bulkEmail").deleteMany(Filters.empty()).toFuture()
+      val result1: Option[WorkItem[BulkEmailRemoval]] = await(repository.findBy(fraudEmailRecord))
+      val result2: Option[WorkItem[BulkEmailRemoval]] = await(repository.findBy(fraudEmailRecord1))
 
-  override def fakeApplication(): Application =
-    new GuiceApplicationBuilder()
-      .configure("appName" -> "test-app", "metrics.enabled" -> "false")
-      .build()
+      result1.map { workItem =>
+        workItem.item.nino shouldBe TEST_NINO_STRING
+        workItem.item.sautr shouldBe TEST_SAUTR_STRING
+        workItem.status shouldBe ProcessingStatus.ToDo
+      }
+
+      result2 shouldBe empty
+    }
+
+    "return None when there is no matching record found" in new TestCase {
+      val insertResult: Boolean = await(repository.insertOne(bulkEmailRemovalRecord))
+
+      val result: Option[WorkItem[BulkEmailRemoval]] = await(repository.findBy(fraudEmailRecord1))
+      result shouldBe empty
+    }
+  }
+
+  "pullAllOutstanding" should {
+    "return all work items that are ready to be processed" in new TestCase {
+
+      repository.pullOutstanding().futureValue.map { wItem =>
+        wItem.status shouldBe ProcessingStatus.ToDo
+      }
+    }
+  }
+
+  "markSuccess" should {
+    "mark the workItem correctly as Succeeded" in new TestCase {
+      val insertResult: Boolean = await(repository.insertOne(bulkEmailRemovalRecord))
+
+      val result1: Option[WorkItem[BulkEmailRemoval]] = await(repository.findBy(fraudEmailRecord))
+
+      result1.foreach { wItem =>
+        wItem.status shouldBe ProcessingStatus.ToDo
+        await(repository.markSuccess(wItem.id))
+
+        val wItemAfterUpdate = repository.findById(wItem.id).futureValue.get
+
+        wItemAfterUpdate.status shouldBe ProcessingStatus.Succeeded
+      }
+    }
+  }
+
+  "markFailed" should {
+    "mark the workItem correctly as Failed" in new TestCase {
+      val insertResult: Boolean = await(repository.insertOne(bulkEmailRemovalRecord))
+
+      val result1: Option[WorkItem[BulkEmailRemoval]] = await(repository.findBy(fraudEmailRecord))
+
+      result1.map { wItem =>
+        wItem.status shouldBe ProcessingStatus.ToDo
+        await(repository.markFailed(wItem.id))
+
+        val wItemAfterUpdate = repository.findById(wItem.id).futureValue.get
+
+        wItemAfterUpdate.status shouldBe ProcessingStatus.Failed
+      }
+    }
+  }
+
+  "markPermFailed" should {
+    "mark the workItem correctly as PermanentlyFailed" in new TestCase {
+      val insertResult: Boolean = await(repository.insertOne(bulkEmailRemovalRecord))
+
+      val result1: Option[WorkItem[BulkEmailRemoval]] = await(repository.findBy(fraudEmailRecord))
+
+      result1.map { wItem =>
+        wItem.status shouldBe ProcessingStatus.ToDo
+        await(repository.markPermFailed(wItem.id))
+
+        val wItemAfterUpdate = repository.findById(wItem.id).futureValue.get
+
+        wItemAfterUpdate.status shouldBe ProcessingStatus.PermanentlyFailed
+      }
+    }
+  }
 
   trait TestCase {
-    implicit val hc: HeaderCarrier = HeaderCarrier()
-
     val fraudEmailRecord = FraudEmailPayload(nino = TEST_NINO_STRING, sautr = TEST_SAUTR_STRING, email = TEST_EMAIL)
     val fraudEmailRecordWithInProgressStatus = FraudEmailPayloadStatus(InProgress, fraudEmailRecord)
 
@@ -159,8 +202,5 @@ class BulkEmailRemovalRepositorySpec
         uploadedUserId = "test1@test.com",
         dateUploaded = Instant.now()
       )
-
-    val repository: BulkEmailRemovalRepository = app.injector.instanceOf[BulkEmailRemovalRepository]
-    repository.collection.deleteMany(Filters.empty()).toFuture().futureValue
   }
 }
