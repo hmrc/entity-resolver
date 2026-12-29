@@ -29,6 +29,7 @@ class BulkEmailRemovalSpec extends SpecBase {
       EmailRemovalStatus.fromString("IN_PROGRESS") mustBe Some(InProgress)
       EmailRemovalStatus.fromString("SUCCESS") mustBe Some(Success)
       EmailRemovalStatus.fromString("FAILED") mustBe Some(Failed)
+      EmailRemovalStatus.fromString("COMPLETE") mustBe Some(Complete)
     }
 
     "return None for invalid values" in {
@@ -44,6 +45,7 @@ class BulkEmailRemovalSpec extends SpecBase {
       JsString("IN_PROGRESS").as[EmailRemovalStatus] mustBe InProgress
       JsString("SUCCESS").as[EmailRemovalStatus] mustBe Success
       JsString("FAILED").as[EmailRemovalStatus] mustBe Failed
+      JsString("COMPLETE").as[EmailRemovalStatus] mustBe Complete
     }
 
     "throw the exception for invalid status" in {
@@ -63,6 +65,7 @@ class BulkEmailRemovalSpec extends SpecBase {
       Json.toJson(InProgress) mustBe JsString("IN_PROGRESS")
       Json.toJson(Success) mustBe JsString("SUCCESS")
       Json.toJson(Failed) mustBe JsString("FAILED")
+      Json.toJson(Complete) mustBe JsString("COMPLETE")
     }
   }
 }

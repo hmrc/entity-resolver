@@ -28,6 +28,7 @@ enum EmailRemovalStatus(val value: String) {
   case InProgress extends EmailRemovalStatus("IN_PROGRESS")
   case Success extends EmailRemovalStatus("SUCCESS")
   case Failed extends EmailRemovalStatus("FAILED")
+  case Complete extends EmailRemovalStatus("COMPLETE")
 }
 
 object EmailRemovalStatus {
