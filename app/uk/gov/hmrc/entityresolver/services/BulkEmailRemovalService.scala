@@ -77,9 +77,9 @@ class BulkEmailRemovalService @Inject() (
         InternalServerError
       }
 
-  def updateEmailRecordStatus(emailRecordWithStatus: FraudEmailPayloadStatus): Future[Results.Status] =
+  def updateEmailRecordReason(emailRecordWithStatus: FraudEmailPayloadStatus): Future[Results.Status] =
     repository
-      .updateRecordStatus(emailRecordWithStatus)
+      .updateReason(emailRecordWithStatus)
       .map {
         case true => Ok
         case _    => NotFound

@@ -100,28 +100,28 @@ class BulkEmailRemovalServiceSpec
     }
   }
 
-  "updateEmailRecordStatus" should {
+  "updateEmailRecordReason" should {
     "return OK when a matching record is found and updated" in new TestCase {
-      when(mockRepository.updateRecordStatus(any)(any)).thenReturn(Future.successful(true))
+      when(mockRepository.updateReason(any)(any)).thenReturn(Future.successful(true))
 
-      val result: Future[Result] = service.updateEmailRecordStatus(fraudEmailPayloadStatus)
+      val result: Future[Result] = service.updateEmailRecordReason(fraudEmailPayloadStatus)
 
       status(result) mustBe OK
     }
 
     "return NOT_FOUND when the record could not be updated" in new TestCase {
-      when(mockRepository.updateRecordStatus(any)(any)).thenReturn(Future.successful(false))
+      when(mockRepository.updateReason(any)(any)).thenReturn(Future.successful(false))
 
-      val result: Future[Result] = service.updateEmailRecordStatus(fraudEmailPayloadStatus)
+      val result: Future[Result] = service.updateEmailRecordReason(fraudEmailPayloadStatus)
 
       status(result) mustBe NOT_FOUND
     }
 
     "return INTERNAL_SERVER_ERROR when error occurs while updating the record" in new TestCase {
-      when(mockRepository.updateRecordStatus(any)(any))
+      when(mockRepository.updateReason(any)(any))
         .thenReturn(Future.failed(RuntimeException("error occurred")))
 
-      val result: Future[Result] = service.updateEmailRecordStatus(fraudEmailPayloadStatus)
+      val result: Future[Result] = service.updateEmailRecordReason(fraudEmailPayloadStatus)
 
       status(result) mustBe INTERNAL_SERVER_ERROR
     }
@@ -140,7 +140,6 @@ class BulkEmailRemovalServiceSpec
         nino = TEST_NINO_STRING,
         sautr = TEST_SAUTR_STRING,
         emailId = TEST_EMAIL,
-        status = EmailRemovalStatus.InProgress,
         uploadedUserId = TEST_EMAIL,
         dateUploaded = Instant.now()
       )

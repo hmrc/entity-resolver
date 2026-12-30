@@ -41,9 +41,9 @@ class BulkEmailRemovalController @Inject() (service: BulkEmailRemovalService, cc
     }
   }
 
-  def updateEmailRecordStatus(): Action[JsValue] = Action.async(parse.json) { implicit request =>
+  def updateEmailRecordReason(): Action[JsValue] = Action.async(parse.json) { implicit request =>
     withJsonBody[FraudEmailPayloadStatus] {
-      service.updateEmailRecordStatus
+      service.updateEmailRecordReason
     }
   }
 

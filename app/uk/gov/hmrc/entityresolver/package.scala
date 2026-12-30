@@ -22,6 +22,7 @@ import java.time.temporal.ChronoUnit
 package object entityresolver {
   private val zone = "UTC"
   val zoneId: ZoneId = ZoneId.of(zone)
+  val emptyString = ""
 
   private var clock: Clock = Clock.system(ZoneId.of(zone))
 

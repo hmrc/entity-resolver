@@ -18,7 +18,7 @@ POST       /entity-resolver-admin/fraud-email-manual-opt-out                    
 
 POST        /entity-resolver/bulk-email-removal/retrieve                           uk.gov.hmrc.entityresolver.controllers.BulkEmailRemovalController.retrieveEmailRecord()
 POST        /entity-resolver/bulk-email-removal/create                             uk.gov.hmrc.entityresolver.controllers.BulkEmailRemovalController.createEmailRecord()
-POST        /entity-resolver/bulk-email-removal/update                             uk.gov.hmrc.entityresolver.controllers.BulkEmailRemovalController.updateEmailRecordStatus()
+POST        /entity-resolver/bulk-email-removal/update                             uk.gov.hmrc.entityresolver.controllers.BulkEmailRemovalController.updateEmailRecordReason()
 
 GET        /*path                                                                 uk.gov.hmrc.entityresolver.controllers.PathForwardingController.doGet(path)
 POST       /*path                                                                 uk.gov.hmrc.entityresolver.controllers.PathForwardingController.doPost(path)

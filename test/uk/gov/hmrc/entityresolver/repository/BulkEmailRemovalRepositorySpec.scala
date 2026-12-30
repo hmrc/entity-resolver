@@ -34,6 +34,7 @@ import org.mongodb.scala.model.Filters
 import org.scalatest.{ BeforeAndAfterEach, LoneElement }
 import org.scalatest.concurrent.{ IntegrationPatience, ScalaFutures }
 import uk.gov.hmrc.entityresolver.TestData.TEST_REASON
+import uk.gov.hmrc.entityresolver.emptyString
 
 import scala.concurrent.ExecutionContext.Implicits.global
 import uk.gov.hmrc.mongo.workitem.{ ProcessingStatus, WorkItem }
@@ -75,18 +76,17 @@ class BulkEmailRemovalRepositorySpec
     }
   }
 
-  "updateRecordStatus" should {
+  "updateReason" should {
     "return true after record is successfully updated with reason" in new TestCase {
       val insertResult: Boolean = await(repository.insertOne(bulkEmailRemovalRecord))
 
-      val updateResult: Boolean = await(repository.updateRecordStatus(fraudEmailRecordWithInProgressStatus))
+      val updateResult: Boolean = await(repository.updateReason(fraudEmailRecordWithInProgressStatus))
 
       updateResult shouldBe true
 
       val updatedRecord: Option[WorkItem[BulkEmailRemoval]] = await(repository.findBy(fraudEmailRecord))
 
       updatedRecord.map { wItem =>
-        wItem.item.status shouldBe InProgress
         wItem.item.reason shouldBe Some(TEST_REASON)
       }
     }
@@ -95,15 +95,14 @@ class BulkEmailRemovalRepositorySpec
       val insertResult: Boolean = await(repository.insertOne(bulkEmailRemovalRecord))
 
       val updateResult: Boolean =
-        await(repository.updateRecordStatus(fraudEmailRecordWithInProgressStatus.copy(reason = None)))
+        await(repository.updateReason(fraudEmailRecordWithInProgressStatus.copy(reason = None)))
 
       updateResult shouldBe true
 
       val updatedRecord: Option[WorkItem[BulkEmailRemoval]] = await(repository.findBy(fraudEmailRecord))
 
       updatedRecord.map { wItem =>
-        wItem.item.status shouldBe InProgress
-        wItem.item.reason shouldBe empty
+        wItem.item.reason shouldBe Some(emptyString)
       }
     }
   }
@@ -204,7 +203,6 @@ class BulkEmailRemovalRepositorySpec
         nino = TEST_NINO_STRING,
         sautr = TEST_SAUTR_STRING,
         emailId = TEST_EMAIL,
-        status = NotStarted,
         uploadedUserId = "test1@test.com",
         dateUploaded = Instant.now()
       )
@@ -214,7 +212,6 @@ class BulkEmailRemovalRepositorySpec
         nino = TEST_NINO_STRING_1,
         sautr = TEST_SAUTR_STRING,
         emailId = TEST_EMAIL,
-        status = NotStarted,
         uploadedUserId = "test1@test.com",
         dateUploaded = Instant.now()
       )

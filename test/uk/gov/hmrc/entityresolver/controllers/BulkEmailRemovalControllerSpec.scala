@@ -120,11 +120,11 @@ class BulkEmailRemovalControllerSpec extends PlaySpec with MockitoSugar with Sca
     }
   }
 
-  "updateEmailRecordStatus POST /entity-resolver/bulk-email-removal/update " should {
+  "updateEmailRecordReason POST /entity-resolver/bulk-email-removal/update " should {
 
     "return BAD_REQUEST when the request payload is invalid" in new TestCase {
       implicit val request: FakeRequest[AnyContentAsJson] =
-        fakeRequest(POST, routes.BulkEmailRemovalController.updateEmailRecordStatus().url)
+        fakeRequest(POST, routes.BulkEmailRemovalController.updateEmailRecordReason().url)
           .withJsonBody(Json.toJson(fraudEmailPayload))
 
       val result: Future[Result] = route(application, request).value
@@ -132,10 +132,10 @@ class BulkEmailRemovalControllerSpec extends PlaySpec with MockitoSugar with Sca
     }
 
     "return OK when record is successfully created" in new TestCase {
-      when(mockService.updateEmailRecordStatus(any())).thenReturn(Future.successful(Results.Ok))
+      when(mockService.updateEmailRecordReason(any())).thenReturn(Future.successful(Results.Ok))
 
       implicit val request: FakeRequest[AnyContentAsJson] =
-        fakeRequest(POST, routes.BulkEmailRemovalController.updateEmailRecordStatus().url)
+        fakeRequest(POST, routes.BulkEmailRemovalController.updateEmailRecordReason().url)
           .withJsonBody(Json.toJson(emailPayloadStatus))
 
       val result: Future[Result] = route(application, request).value
@@ -143,10 +143,10 @@ class BulkEmailRemovalControllerSpec extends PlaySpec with MockitoSugar with Sca
     }
 
     "return NOT_FOUND when record is not found for the provided details" in new TestCase {
-      when(mockService.updateEmailRecordStatus(any())).thenReturn(Future.successful(Results.NotFound))
+      when(mockService.updateEmailRecordReason(any())).thenReturn(Future.successful(Results.NotFound))
 
       implicit val request: FakeRequest[AnyContentAsJson] =
-        fakeRequest(POST, routes.BulkEmailRemovalController.updateEmailRecordStatus().url)
+        fakeRequest(POST, routes.BulkEmailRemovalController.updateEmailRecordReason().url)
           .withJsonBody(Json.toJson(emailPayloadStatus))
 
       val result: Future[Result] = route(application, request).value
@@ -154,10 +154,10 @@ class BulkEmailRemovalControllerSpec extends PlaySpec with MockitoSugar with Sca
     }
 
     "return INTERNAL_SERVER_ERROR when error occurred while inserting the record" in new TestCase {
-      when(mockService.updateEmailRecordStatus(any())).thenReturn(Future.successful(Results.InternalServerError))
+      when(mockService.updateEmailRecordReason(any())).thenReturn(Future.successful(Results.InternalServerError))
 
       implicit val request: FakeRequest[AnyContentAsJson] =
-        fakeRequest(POST, routes.BulkEmailRemovalController.updateEmailRecordStatus().url)
+        fakeRequest(POST, routes.BulkEmailRemovalController.updateEmailRecordReason().url)
           .withJsonBody(Json.toJson(emailPayloadStatus))
 
       val result: Future[Result] = route(application, request).value
@@ -173,7 +173,6 @@ class BulkEmailRemovalControllerSpec extends PlaySpec with MockitoSugar with Sca
         nino = TEST_NINO_STRING,
         sautr = TEST_SAUTR_STRING,
         emailId = TEST_EMAIL,
-        status = NotStarted,
         uploadedUserId = TEST_EMAIL,
         dateUploaded = Instant.now()
       )

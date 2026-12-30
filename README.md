@@ -172,7 +172,7 @@ and with a response body of:
 | `/preferences/:svc/:token`                       | GET               | Returns the preferences associated with the tax identifiers returned from the service                                    |
 | `/entity-resolver/bulk-email-removal/retrieve`                       | POST               | Retrieves a record from bulkEmailRemovalDetails table for provided tax ids and email                                    |
 | `/entity-resolver/bulk-email-removal/create`                     | POST               | Creates a record from bulkEmailRemovalDetails table for provided tax ids and email                                    |
-| `/entity-resolver/bulk-email-removal/update`                     | POST               | Update a record from bulkEmailRemovalDetails table for provided tax ids, email and status                                    |
+| `/entity-resolver/bulk-email-removal/update`                     | POST               | Update a record from bulkEmailRemovalDetails table for provided tax ids, email and reason                                    |
 
 ### GET /entity-resolver
 Looks for tax identifiers contained in the authorisation token of the HTTP request.
@@ -330,7 +330,7 @@ Responds with status:
 
 Responds with status:
 
-* `200` if the record is found for the provided nino, sautr and email and updated successfully with provided status
+* `200` if the record is found for the provided nino, sautr and email, record is updated successfully with provided reason
 * `404` if the record is not found for the provided nino, sautr and email
 * `500` if exception occurs while retrieving
 

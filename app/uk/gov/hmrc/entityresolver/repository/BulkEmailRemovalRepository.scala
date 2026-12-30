@@ -25,6 +25,7 @@ import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, EmailRemovalStatus,
 import uk.gov.hmrc.mongo.MongoComponent
 import uk.gov.hmrc.mongo.play.json.PlayMongoRepository
 import play.api.Configuration
+import uk.gov.hmrc.entityresolver.emptyString
 import uk.gov.hmrc.mongo.workitem.WorkItemRepository
 import uk.gov.hmrc.mongo.workitem.{ ProcessingStatus, WorkItem, WorkItemFields, WorkItemRepository }
 
@@ -86,19 +87,16 @@ class BulkEmailRemovalRepository @Inject() (configuration: Configuration, mongoC
         true
       }
 
-  def updateRecordStatus(emailRecordWithStatus: FraudEmailPayloadStatus)(implicit
+  def updateReason(emailRecord: FraudEmailPayloadStatus)(implicit
     ec: ExecutionContext
   ): Future[Boolean] = {
     val filters = Filters.and(
-      Filters.eq("item.nino", emailRecordWithStatus.fraudEmailPayload.nino),
-      Filters.eq("item.sautr", emailRecordWithStatus.fraudEmailPayload.sautr),
-      Filters.eq("item.emailId", emailRecordWithStatus.fraudEmailPayload.email)
+      Filters.eq("item.nino", emailRecord.fraudEmailPayload.nino),
+      Filters.eq("item.sautr", emailRecord.fraudEmailPayload.sautr),
+      Filters.eq("item.emailId", emailRecord.fraudEmailPayload.email)
     )
 
-    val statusUpdate: Option[Bson] = Option(Updates.set("item.status", emailRecordWithStatus.status.value))
-    val reasonUpdate: Option[Bson] = emailRecordWithStatus.reason.map(reason => Updates.set("item.reason", reason))
-
-    val updates: Bson = Updates.combine(Seq(statusUpdate, reasonUpdate).flatten: _*)
+    val updates: Bson = Updates.set("item.reason", emailRecord.reason.getOrElse(emptyString))
 
     collection
       .findOneAndUpdate(filter = filters, update = updates)
