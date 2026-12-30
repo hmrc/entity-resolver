@@ -178,7 +178,7 @@ class BulkEmailRemovalControllerSpec extends PlaySpec with MockitoSugar with Sca
       )
 
     val fraudEmailPayload = FraudEmailPayload(nino = TEST_NINO_STRING, sautr = TEST_SAUTR_STRING, email = TEST_EMAIL)
-    val emailPayloadStatus = FraudEmailPayloadStatus(NotStarted, Some(TEST_REASON), fraudEmailPayload)
+    val emailPayloadStatus = FraudEmailPayloadStatus(Some(TEST_REASON), fraudEmailPayload)
 
     val mockService: BulkEmailRemovalService = mock[BulkEmailRemovalService]
 

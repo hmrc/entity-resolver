@@ -133,7 +133,7 @@ class BulkEmailRemovalServiceSpec
 
     val fraudEmailPayload = FraudEmailPayload(TEST_NINO_STRING, TEST_SAUTR_STRING, TEST_EMAIL)
     val fraudEmailPayloadStatus =
-      FraudEmailPayloadStatus(EmailRemovalStatus.InProgress, Some(TEST_REASON), fraudEmailPayload)
+      FraudEmailPayloadStatus(Some(TEST_REASON), fraudEmailPayload)
 
     val bulkEmailRemoval =
       BulkEmailRemoval(

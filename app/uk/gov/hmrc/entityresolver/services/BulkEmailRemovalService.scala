@@ -86,7 +86,7 @@ class BulkEmailRemovalService @Inject() (
       }
       .recover { case ex: Exception =>
         logger.error(
-          s"Error occurred while updating the status for ${emailRecordWithStatus.fraudEmailPayload.email} to ${emailRecordWithStatus.status}"
+          s"Error occurred while updating the reason for ${emailRecordWithStatus.fraudEmailPayload.email}"
         )
 
         InternalServerError

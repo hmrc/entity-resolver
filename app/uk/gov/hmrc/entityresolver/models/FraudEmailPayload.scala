@@ -27,7 +27,6 @@ object FraudEmailPayload {
 }
 
 case class FraudEmailPayloadStatus(
-  status: EmailRemovalStatus,
   reason: Option[String] = None,
   fraudEmailPayload: FraudEmailPayload
 )

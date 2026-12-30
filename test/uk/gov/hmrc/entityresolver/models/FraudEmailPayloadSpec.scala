@@ -62,16 +62,16 @@ class FraudEmailPayloadSpec extends SpecBase {
   trait TestCase {
     val jsonString: String = """{"nino":"AB112233A","sautr":"1234567890","email":"test@test.com"}"""
     val fraudEmailStatusJsonString: String =
-      """{"status":"NOT_STARTED","reason":"Preference not found","fraudEmailPayload":{"nino":"AB112233A","sautr":"1234567890","email":"test@test.com"}}"""
+      """{"reason":"Preference not found","fraudEmailPayload":{"nino":"AB112233A","sautr":"1234567890","email":"test@test.com"}}"""
 
     val fraudEmailStatusJsonString1: String =
-      """{"status":"NOT_STARTED","fraudEmailPayload":{"nino":"AB112233A","sautr":"1234567890","email":"test@test.com"}}"""
+      """{"fraudEmailPayload":{"nino":"AB112233A","sautr":"1234567890","email":"test@test.com"}}"""
 
     val invalidJsonString = """{"nino":"AB112233A","saUtr":"1234567890","email":"test@test.com"}"""
     val fraudEmailStatusInvalidJsonString =
-      """{"status":"UNKNOWN","reason":"Preference not found","fraudEmailPayload":{"nino":"AB112233A","sautr":"1234567890","email":"test@test.com"}}"""
+      """{"reason":"Preference not found","fraudEmailPayload":{"sautr":"1234567890","email":"test@test.com"}}"""
 
     val fraudEmailPayload = FraudEmailPayload("AB112233A", "1234567890", "test@test.com")
-    val fraudEmailPayloadStatus = FraudEmailPayloadStatus(NotStarted, Some(TEST_REASON), fraudEmailPayload)
+    val fraudEmailPayloadStatus = FraudEmailPayloadStatus(Some(TEST_REASON), fraudEmailPayload)
   }
 }

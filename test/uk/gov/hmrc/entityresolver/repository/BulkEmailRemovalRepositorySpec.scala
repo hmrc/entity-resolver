@@ -193,7 +193,7 @@ class BulkEmailRemovalRepositorySpec
 
   trait TestCase {
     val fraudEmailRecord = FraudEmailPayload(nino = TEST_NINO_STRING, sautr = TEST_SAUTR_STRING, email = TEST_EMAIL)
-    val fraudEmailRecordWithInProgressStatus = FraudEmailPayloadStatus(InProgress, Some(TEST_REASON), fraudEmailRecord)
+    val fraudEmailRecordWithInProgressStatus = FraudEmailPayloadStatus(Some(TEST_REASON), fraudEmailRecord)
 
     val fraudEmailRecord1 =
       FraudEmailPayload(nino = TEST_NINO_STRING_1, sautr = TEST_SAUTR_STRING, email = TEST_EMAIL)
