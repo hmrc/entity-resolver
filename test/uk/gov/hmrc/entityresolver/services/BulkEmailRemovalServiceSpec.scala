@@ -137,7 +137,6 @@ class BulkEmailRemovalServiceSpec
 
     val bulkEmailRemoval =
       BulkEmailRemoval(
-        _id = new ObjectId(),
         nino = TEST_NINO_STRING,
         sautr = TEST_SAUTR_STRING,
         emailId = TEST_EMAIL,

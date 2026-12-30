@@ -201,7 +201,6 @@ class BulkEmailRemovalRepositorySpec
 
     val bulkEmailRemovalRecord =
       BulkEmailRemoval(
-        _id = new ObjectId(),
         nino = TEST_NINO_STRING,
         sautr = TEST_SAUTR_STRING,
         emailId = TEST_EMAIL,
@@ -212,7 +211,6 @@ class BulkEmailRemovalRepositorySpec
 
     val bulkEmailRemovalRecord1 =
       BulkEmailRemoval(
-        _id = new ObjectId(),
         nino = TEST_NINO_STRING_1,
         sautr = TEST_SAUTR_STRING,
         emailId = TEST_EMAIL,

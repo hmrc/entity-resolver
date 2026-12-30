@@ -17,7 +17,6 @@
 package uk.gov.hmrc.entityresolver.controllers
 
 import org.mockito.ArgumentMatchers.any
-import org.mongodb.scala.bson.ObjectId
 import org.scalatest.concurrent.ScalaFutures
 import org.scalatestplus.mockito.MockitoSugar
 import org.scalatestplus.play.PlaySpec
@@ -171,7 +170,6 @@ class BulkEmailRemovalControllerSpec extends PlaySpec with MockitoSugar with Sca
 
     val bulkEmailRemoval: BulkEmailRemoval =
       BulkEmailRemoval(
-        _id = new ObjectId(),
         nino = TEST_NINO_STRING,
         sautr = TEST_SAUTR_STRING,
         emailId = TEST_EMAIL,

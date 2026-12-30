@@ -16,7 +16,6 @@
 
 package uk.gov.hmrc.entityresolver.models
 
-import org.mongodb.scala.bson.ObjectId
 import play.api.libs.json.{ Format, JsError, JsResult, JsString, JsSuccess, Json, OFormat, Reads, Writes }
 import uk.gov.hmrc.entityresolver.instantNow
 import uk.gov.hmrc.mongo.play.json.formats.MongoFormats
@@ -47,7 +46,6 @@ object EmailRemovalStatus {
 }
 
 case class BulkEmailRemoval(
-  _id: ObjectId,
   nino: String,
   sautr: String,
   emailId: String,
@@ -60,6 +58,5 @@ case class BulkEmailRemoval(
 )
 
 object BulkEmailRemoval {
-  implicit val objectIdFormat: Format[ObjectId] = MongoFormats.objectIdFormat
   implicit val bulkEmailRemovalFormat: OFormat[BulkEmailRemoval] = Json.format[BulkEmailRemoval]
 }
