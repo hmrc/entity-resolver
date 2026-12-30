@@ -161,16 +161,18 @@ and with a response body of:
 
 # API 
 
-| Path                                            | Supported Methods | Description                                                                                                              |
-|-------------------------------------------------|-------------------|--------------------------------------------------------------------------------------------------------------------------|
-| `/entity-resolver`                              | GET               | Return entity located via the taxIds defined by the auth token in the request    [More...](#get-entity-resolverentityid) |
-| `/entity-resolver?resolve=false`                | GET               | Overrides default conflict resolution mode    [More...](#get-entity-resolverentityid)                                    |
-| `/entity-resolver?entityId=<value>`             | GET               | Returns the entity associated with the given entityId [More...](#get-entity-resolverentityid)                            |
+| Path                                             | Supported Methods | Description                                                                                                              |
+|--------------------------------------------------|-------------------|--------------------------------------------------------------------------------------------------------------------------|
+| `/entity-resolver`                               | GET               | Return entity located via the taxIds defined by the auth token in the request    [More...](#get-entity-resolverentityid) |
+| `/entity-resolver?resolve=false`                 | GET               | Overrides default conflict resolution mode    [More...](#get-entity-resolverentityid)                                    |
+| `/entity-resolver?entityId=<value>`              | GET               | Returns the entity associated with the given entityId [More...](#get-entity-resolverentityid)                            |
 | `/entity-resolver?taxRegime=sautr&taxId=<value>` | GET               | Returns the entity associated with the given utr [More...](#get-entity-resolversautr)                                    |
-| `/entity-resolver/paye/:nino`                   | GET               | DEPRECATED Use below instead                                                                                             |
-| `/entity-resolver?taxRegime=nino&taxId=<value>` | GET               | Returns the entity associated with the given nino [More...](#get-entity-resolverpayenino)                                |
-| `/preferences/:svc/:token`                      | GET               | Returns the preferences associated with the tax identifiers returned from the service                                    |
-
+| `/entity-resolver/paye/:nino`                    | GET               | DEPRECATED Use below instead                                                                                             |
+| `/entity-resolver?taxRegime=nino&taxId=<value>`  | GET               | Returns the entity associated with the given nino [More...](#get-entity-resolverpayenino)                                |
+| `/preferences/:svc/:token`                       | GET               | Returns the preferences associated with the tax identifiers returned from the service                                    |
+| `/entity-resolver/bulk-email-removal/retrieve`                       | POST               | Retrieves a record from bulkEmailRemovalDetails table for provided tax ids and email                                    |
+| `/entity-resolver/bulk-email-removal/create`                     | POST               | Creates a record from bulkEmailRemovalDetails table for provided tax ids and email                                    |
+| `/entity-resolver/bulk-email-removal/update`                     | POST               | Update a record from bulkEmailRemovalDetails table for provided tax ids, email and reason                                    |
 
 ### GET /entity-resolver
 Looks for tax identifiers contained in the authorisation token of the HTTP request.
@@ -308,6 +310,30 @@ Responds with status:
 
 * `400` if the service is not known
 * `404` if there are no preferences recorded for mapped the tax identifiers
+
+### POST /entity-resolver/bulk-email-removal/retrieve
+
+Responds with status:
+
+* `200` if the record is found for the provided nino, sautr and email
+* `404` if the record is not found for the provided nino, sautr and email
+* `500` if exception occurs while retrieving
+
+### POST /entity-resolver/bulk-email-removal/create
+
+Responds with status:
+
+* `200` if the record is created successfully for the provided emailRecord
+* `500` if exception occurs while inserting the record
+
+### POST /entity-resolver/bulk-email-removal/update
+
+Responds with status:
+
+* `200` if the record is found for the provided nino, sautr and email, record is updated successfully with provided reason
+* `404` if the record is not found for the provided nino, sautr and email
+* `500` if exception occurs while retrieving
+
 
 # Admin API
 | Path                                                 | Supported Method | Description                                                                |

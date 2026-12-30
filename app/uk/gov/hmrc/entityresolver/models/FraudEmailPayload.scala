@@ -25,3 +25,12 @@ case class FraudEmailPayload(nino: String, sautr: String, email: String) {
 object FraudEmailPayload {
   implicit val fraudEmailFormats: OFormat[FraudEmailPayload] = Json.format[FraudEmailPayload]
 }
+
+case class FraudEmailPayloadStatus(
+  reason: Option[String] = None,
+  fraudEmailPayload: FraudEmailPayload
+)
+
+object FraudEmailPayloadStatus {
+  implicit val fraudEmailStatusFormats: OFormat[FraudEmailPayloadStatus] = Json.format[FraudEmailPayloadStatus]
+}

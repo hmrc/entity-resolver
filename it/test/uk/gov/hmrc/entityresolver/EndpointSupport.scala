@@ -17,7 +17,6 @@
 package uk.gov.hmrc.entityresolver
 
 import com.github.tomakehurst.wiremock.client.WireMock._
-import com.github.tomakehurst.wiremock.stubbing.StubMapping
 import org.scalatest.matchers.must.Matchers
 import play.api.Application
 import play.api.http._
@@ -26,7 +25,6 @@ import play.api.libs.ws.{ WSClient, WSRequest }
 import play.api.mvc.AnyContentAsEmpty
 import play.api.test.Helpers._
 import play.api.test.{ FakeRequest, Helpers }
-import uk.gov.hmrc.domain._
 import uk.gov.hmrc.http.HeaderCarrier
 
 import java.time.format.DateTimeFormatter
