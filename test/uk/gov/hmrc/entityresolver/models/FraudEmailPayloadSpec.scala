@@ -20,7 +20,6 @@ import org.scalatest.matchers.must.Matchers.mustBe
 import uk.gov.hmrc.entityresolver.SpecBase
 import play.api.libs.json.*
 import uk.gov.hmrc.entityresolver.TestData.TEST_REASON
-import uk.gov.hmrc.entityresolver.models.EmailRemovalStatus.NotStarted
 
 class FraudEmailPayloadSpec extends SpecBase {
 

@@ -26,7 +26,7 @@ import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.Json
 import play.api.mvc.Result
-import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, EmailRemovalStatus, FraudEmailPayload, FraudEmailPayloadStatus }
+import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, FraudEmailPayload, FraudEmailPayloadStatus }
 import uk.gov.hmrc.entityresolver.repository.BulkEmailRemovalRepository
 import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.mongo.test.MongoSupport

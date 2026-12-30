@@ -21,7 +21,7 @@ import org.bson.conversions.Bson
 import org.bson.types.ObjectId
 import org.mongodb.scala.model.*
 import play.api.Logger
-import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, EmailRemovalStatus, FraudEmailPayload, FraudEmailPayloadStatus }
+import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, FraudEmailPayload, FraudEmailPayloadStatus }
 import uk.gov.hmrc.mongo.MongoComponent
 import uk.gov.hmrc.mongo.play.json.PlayMongoRepository
 import play.api.Configuration

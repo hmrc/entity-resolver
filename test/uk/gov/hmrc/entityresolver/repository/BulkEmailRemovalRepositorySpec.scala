@@ -38,7 +38,6 @@ import uk.gov.hmrc.entityresolver.emptyString
 
 import scala.concurrent.ExecutionContext.Implicits.global
 import uk.gov.hmrc.mongo.workitem.{ ProcessingStatus, WorkItem }
-import uk.gov.hmrc.entityresolver.models.EmailRemovalStatus.{ InProgress, NotStarted }
 import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, FraudEmailPayload, FraudEmailPayloadStatus }
 
 class BulkEmailRemovalRepositorySpec

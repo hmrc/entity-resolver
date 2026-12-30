@@ -32,7 +32,6 @@ import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, FraudEmailPayload, 
 import uk.gov.hmrc.entityresolver.services.BulkEmailRemovalService
 import play.api.test.Helpers.*
 import uk.gov.hmrc.entityresolver.TestData.TEST_REASON
-import uk.gov.hmrc.entityresolver.models.EmailRemovalStatus.NotStarted
 import utils.TestData.{ TEST_EMAIL, TEST_NINO_STRING, TEST_SAUTR_STRING }
 
 import java.time.Instant

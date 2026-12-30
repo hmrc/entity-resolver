@@ -19,53 +19,58 @@ package uk.gov.hmrc.entityresolver.models
 import org.scalatest.matchers.must.Matchers.mustBe
 import play.api.libs.json.{ JsNumber, JsResultException, JsString, Json }
 import uk.gov.hmrc.entityresolver.SpecBase
-import uk.gov.hmrc.entityresolver.models.EmailRemovalStatus.*
+import uk.gov.hmrc.entityresolver.instantNow
+
+import java.time.Instant
 
 class BulkEmailRemovalSpec extends SpecBase {
+  "bulkEmailRemovalFormat" should {
+    import BulkEmailRemoval.bulkEmailRemovalFormat
 
-  "EmailRemovalStatus.fromString" should {
-    "correct status for valid values" in {
-      EmailRemovalStatus.fromString("NOT_STARTED") mustBe Some(NotStarted)
-      EmailRemovalStatus.fromString("IN_PROGRESS") mustBe Some(InProgress)
-      EmailRemovalStatus.fromString("SUCCESS") mustBe Some(Success)
-      EmailRemovalStatus.fromString("FAILED") mustBe Some(Failed)
-      EmailRemovalStatus.fromString("COMPLETE") mustBe Some(Complete)
+    "read the valid json" in new TestCase {
+      Json.parse(bulkEmailRemovalJsonString).as[BulkEmailRemoval] mustBe bulkEmailRemOb
     }
 
-    "return None for invalid values" in {
-      EmailRemovalStatus.fromString("unknown") mustBe empty
+    "throw the exception for invalid status" in new TestCase {
+      intercept[JsResultException] {
+        Json.parse(bulkEmailRemovalInvalidJsonString).as[BulkEmailRemoval]
+      }
+    }
+
+    "write the correct object" in new TestCase {
+      Json.toJson(bulkEmailRemOb) mustBe Json.parse(bulkEmailRemovalJsonString)
     }
   }
 
-  "EmailRemovalStatus.format" should {
-    import EmailRemovalStatus.emailRemovalStatusFormat
+  trait TestCase {
+    val ninoString = "NA000914D"
+    val saUtrString = "9876543210"
+    val email = "test@test.com"
+    val dateUploaded: Instant = instantNow()
 
-    "read the valid status" in {
-      JsString("NOT_STARTED").as[EmailRemovalStatus] mustBe NotStarted
-      JsString("IN_PROGRESS").as[EmailRemovalStatus] mustBe InProgress
-      JsString("SUCCESS").as[EmailRemovalStatus] mustBe Success
-      JsString("FAILED").as[EmailRemovalStatus] mustBe Failed
-      JsString("COMPLETE").as[EmailRemovalStatus] mustBe Complete
-    }
+    val bulkEmailRemOb = BulkEmailRemoval(
+      nino = ninoString,
+      sautr = saUtrString,
+      emailId = email,
+      uploadedUserId = email,
+      dateUploaded = dateUploaded
+    )
 
-    "throw the exception for invalid status" in {
-      intercept[JsResultException] {
-        JsString("UNKNOWN").as[EmailRemovalStatus]
-      }.errors.map { x =>
-        x._2.head.message mustBe "Unknown emailRemoval status: UNKNOWN"
-      }
+    val bulkEmailRemovalJsonString: String =
+      s"""{
+         |"nino":"NA000914D",
+         |"sautr":"9876543210",
+         |"emailId":"test@test.com",
+         |"uploadedUserId":"test@test.com",
+         |"dateUploaded":"${dateUploaded.toString}"
+         |}""".stripMargin
 
-      intercept[JsResultException] {
-        JsNumber(BigDecimal(1)).as[EmailRemovalStatus]
-      }
-    }
-
-    "write the correct status" in {
-      Json.toJson(NotStarted) mustBe JsString("NOT_STARTED")
-      Json.toJson(InProgress) mustBe JsString("IN_PROGRESS")
-      Json.toJson(Success) mustBe JsString("SUCCESS")
-      Json.toJson(Failed) mustBe JsString("FAILED")
-      Json.toJson(Complete) mustBe JsString("COMPLETE")
-    }
+    val bulkEmailRemovalInvalidJsonString: String =
+      """{
+        |"sautr":"9876543210",
+        |"emailId":"test@test.com",
+        |"uploadedUserId":"test@test.com",
+        |"dateUploaded":"2026-12-30T13:30:40.404Z"
+        |}""".stripMargin
   }
 }
