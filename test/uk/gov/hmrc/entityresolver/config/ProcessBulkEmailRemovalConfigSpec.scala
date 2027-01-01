@@ -23,13 +23,13 @@ class ProcessBulkEmailRemovalConfigSpec extends SpecBase {
 
   "initialDelay" should {
     "return correct value" in new TestCase {
-      config.initialDelay.toSeconds shouldBe 5L
+      config.initialDelay.toSeconds shouldBe 10L
     }
   }
 
   "interval" should {
     "return correct value" in new TestCase {
-      config.interval.toSeconds shouldBe 2L
+      config.interval.toSeconds shouldBe 1L
     }
   }
 

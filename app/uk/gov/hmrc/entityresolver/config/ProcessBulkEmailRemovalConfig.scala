@@ -18,7 +18,7 @@ package uk.gov.hmrc.entityresolver.config
 
 import play.api.Configuration
 
-import javax.inject.{Inject, Singleton}
+import javax.inject.{ Inject, Singleton }
 import scala.concurrent.duration.FiniteDuration
 
 @Singleton

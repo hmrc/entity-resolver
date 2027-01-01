@@ -16,15 +16,46 @@
 
 package uk.gov.hmrc.entityresolver.scheduled
 
+import controllers.Execution.trampoline
+import org.apache.pekko.Done
 import org.apache.pekko.actor.ActorSystem
-import org.apache.pekko.stream.scaladsl.Sink
+import org.apache.pekko.stream.scaladsl.{Keep, Sink, Source}
 import play.api.Logging
+import play.api.inject.ApplicationLifecycle
 import uk.gov.hmrc.entityresolver.config.ProcessBulkEmailRemovalConfig
+import uk.gov.hmrc.entityresolver.services.BulkEmailRemovalService
 
 import javax.inject.Inject
+import scala.concurrent.Future
+import scala.util.control.NonFatal
 
-class ProcessBulkEmailRemovalScheduledJob  @Inject()(config: ProcessBulkEmailRemovalConfig,
-                                                     sink: Sink[Unit, ?] = Sink.ignore) (implicit actorSystem: ActorSystem)
-  extends Logging {
+class ProcessBulkEmailRemovalScheduledJob @Inject() (
+  emailRemovalService: BulkEmailRemovalService,
+                                                      lifecycle: ApplicationLifecycle,
+  config: ProcessBulkEmailRemovalConfig
+)(implicit actorSystem: ActorSystem)
+    extends Logging {
 
+  if (config.taskEnabled) {
+    start()
+  }
+
+  def start(): Unit = {
+    logger.warn(s"Bulk Email Removal Stream starting: initialDelay: ${config.initialDelay}, interval: ${config.interval}")
+
+   val (cancellable, done: Future[Done])  =  Source.tick(initialDelay = config.initialDelay, interval = config.interval, tick = ())
+      .mapAsync(1) { _ =>
+        Future.unit
+          .flatMap(_ => emailRemovalService.processOutstandingItemAsUnit)
+          .recover { case NonFatal(ex) => logger.error("Job failed", ex) }
+      }
+      .toMat(Sink.ignore)(Keep.both)
+      .run()
+
+    lifecycle.addStopHook { () =>
+      logger.warn("Cancelling processing Bulk Email Removal stream...")
+      cancellable.cancel()
+      done.map(_ => ()) // waits for the current item
+    }
+  }
 }
