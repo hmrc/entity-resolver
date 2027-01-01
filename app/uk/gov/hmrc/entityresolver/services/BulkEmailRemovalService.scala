@@ -17,18 +17,19 @@
 package uk.gov.hmrc.entityresolver.services
 
 import play.api
-import play.api.{Logger, mvc}
-import uk.gov.hmrc.entityresolver.models.{BulkEmailRemoval, FraudEmailPayload, FraudEmailPayloadStatus}
+import play.api.{ Logger, mvc }
+import uk.gov.hmrc.entityresolver.models.{ BulkEmailRemoval, FraudEmailPayload, FraudEmailPayloadStatus }
 import uk.gov.hmrc.entityresolver.repository.BulkEmailRemovalRepository
 import uk.gov.hmrc.play.audit.http.connector.AuditConnector
-import play.api.libs.json.{Format, Json}
-import play.api.mvc.{Result, Results}
-import play.api.mvc.Results.{BadRequest, Conflict, InternalServerError, NotFound, Ok, Unauthorized}
+import play.api.libs.json.{ Format, Json }
+import play.api.mvc.{ Result, Results }
+import play.api.mvc.Results.{ BadRequest, Conflict, InternalServerError, NoContent, NotFound, Ok, Unauthorized }
 import uk.gov.hmrc.play.audit.model.DataEvent
 import uk.gov.hmrc.play.audit.model.EventTypes.Succeeded
 
-import javax.inject.{Inject, Named, Singleton}
-import scala.concurrent.{ExecutionContext, Future}
+import javax.inject.{ Inject, Named, Singleton }
+import scala.concurrent.{ ExecutionContext, Future }
+import uk.gov.hmrc.entityresolver.controllers.routes
 
 @Singleton
 class BulkEmailRemovalService @Inject() (
@@ -92,5 +93,27 @@ class BulkEmailRemovalService @Inject() (
         InternalServerError
       }
 
-  def processOutstandingItemAsUnit(implicit tFormat: Format[BulkEmailRemoval]): Future[Unit] = ???
+  def processOutstandingItemAsUnit(implicit tFormat: Format[BulkEmailRemoval]): Future[Unit] =
+    processOutstandingItem().map(_ => ())
+
+  def processOutstandingItem()(implicit tFormat: Format[BulkEmailRemoval]): Future[Result] =
+    repository.pullOutstanding().flatMap {
+      case None                                => Future(NoContent)
+      case Some(item) if item.failureCount > 4 =>
+        // auditConnector.sendEvent().createAuditEvent(item.id.toString, item.item.alert, "permanently-failed")
+        repository.markPermFailed(item.id).map(_ => NoContent)
+
+      case Some(item) =>
+        val bulkEmailRemovalItem = item.item
+
+        processFraudEmailPayload(
+          FraudEmailPayload(bulkEmailRemovalItem.nino, bulkEmailRemovalItem.sautr, bulkEmailRemovalItem.emailId)
+        )
+          .recoverWith { case ex: Exception =>
+            repository.markPermFailed(item.id).map(_ => NoContent)
+          }
+    }
+
+  private def processFraudEmailPayload(fraudEmailRecord: FraudEmailPayload): Future[Result] =
+    Future(NoContent)
 }

@@ -18,18 +18,25 @@ package uk.gov.hmrc.entityresolver.scheduled
 
 import org.apache.pekko.actor.ActorSystem
 import org.scalatest.BeforeAndAfterAll
-import org.scalatest.concurrent.{Eventually, ScalaFutures}
+import org.scalatest.concurrent.{ Eventually, ScalaFutures }
 import org.scalatestplus.mockito.MockitoSugar.mock
 import play.api.Configuration
 import play.api.inject.DefaultApplicationLifecycle
+import play.api.libs.json.Format
 import uk.gov.hmrc.entityresolver.SpecBase
 import uk.gov.hmrc.entityresolver.config.ProcessBulkEmailRemovalConfig
+import uk.gov.hmrc.entityresolver.models.BulkEmailRemoval
+import uk.gov.hmrc.entityresolver.repository.BulkEmailRemovalRepository
 import uk.gov.hmrc.entityresolver.services.BulkEmailRemovalService
+import uk.gov.hmrc.play.audit.http.connector.AuditConnector
 
 import java.util.concurrent.atomic.AtomicInteger
-import scala.concurrent.{Future, Promise}
+import scala.concurrent.{ Future, Promise }
+import uk.gov.hmrc.entityresolver.models.BulkEmailRemoval.bulkEmailRemovalFormat
 
-class ProcessBulkEmailRemovalScheduledJobSpec extends SpecBase with Eventually with ScalaFutures with BeforeAndAfterAll {
+class ProcessBulkEmailRemovalScheduledJobSpec
+    extends SpecBase with Eventually with ScalaFutures with BeforeAndAfterAll {
+
   implicit val system: ActorSystem = ActorSystem("test")
   import system.dispatcher
 
@@ -37,43 +44,56 @@ class ProcessBulkEmailRemovalScheduledJobSpec extends SpecBase with Eventually w
 
   val config = Configuration(
     "scheduling.processBulkEmailRemoval.initialDelay" -> "10ms",
-    "scheduling.processBulkEmailRemoval.interval" -> "20ms",
-    "scheduling.processBulkEmailRemoval.taskEnabled" -> true
+    "scheduling.processBulkEmailRemoval.interval"     -> "20ms",
+    "scheduling.processBulkEmailRemoval.taskEnabled"  -> true
   )
 
   val mockService: BulkEmailRemovalService = mock[BulkEmailRemovalService]
+  val mockRepo: BulkEmailRemovalRepository = mock[BulkEmailRemovalRepository]
+  val mockAuditConnector: AuditConnector = mock[AuditConnector]
 
   val processBulkEmailRemovalConfig = ProcessBulkEmailRemovalConfig(config)
 
   private def withJob(result: Int => Future[Unit])(test: AtomicInteger => Unit): Unit = {
     val calls = new AtomicInteger()
 
+    val service = new BulkEmailRemovalService(mockRepo, mockAuditConnector, "entity-resolver") {
+      override def processOutstandingItemAsUnit(implicit tFormat: Format[BulkEmailRemoval]): Future[Unit] = result(
+        calls.incrementAndGet()
+      )
+    }
+
     val lifecycle = new DefaultApplicationLifecycle
-    new ProcessBulkEmailRemovalScheduledJob(mockService, lifecycle, processBulkEmailRemovalConfig)
+
+    new ProcessBulkEmailRemovalScheduledJob(service, lifecycle, processBulkEmailRemovalConfig)
 
     try test(calls)
 
     finally lifecycle.stop().futureValue
   }
 
-  "ScheduledJob" should {
+  "ProcessBulkEmailRemovalScheduledJob" should {
     "run repeatedly" in withJob(_ => Future.unit) { calls =>
       eventually(calls.get should be >= 3)
     }
 
     "keep running after a failure" in withJob { n =>
-      if (n == 1) Future.failed(new RuntimeException("boom")) else Future.unit
+      if (n == 1) Future.failed(new RuntimeException("error occurred")) else Future.unit
     } { calls =>
       eventually(calls.get should be >= 2)
     }
 
     "not overlap runs" in {
+      val sleepTimeInMs = 100
       val gate = Promise[Unit]()
+
       withJob(_ => gate.future) { calls =>
         eventually(calls.get shouldBe 1)
-        Thread.sleep(100) // several intervals pass
+        Thread.sleep(sleepTimeInMs) // several intervals pass
+
         calls.get shouldBe 1
         gate.success(())
       }
     }
+  }
 }
